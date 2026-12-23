@@ -65,11 +65,8 @@ form{max-width:440px;margin:0 auto 40px}
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// ТЕ ЖЕ данные, что и в index.html
-const SUPABASE_URL = "";
-const SUPABASE_KEY = ""; // только anon / publishable, НЕ service_role
-
 const db = SUPABASE_URL ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const $ = id => document.getElementById(id);
 const dlg = $("dlg");
@@ -168,7 +165,7 @@ $("delNom").onclick = () => confirm("Удалить номинацию вмес�
   run(() => db.from("nominations").delete().eq("id", current).select());
 
 async function init() {
-  if (!db) return $("status").textContent = "Впиши SUPABASE_URL и SUPABASE_KEY в admin.html";
+  if (!db) return $("status").textContent = "Впиши SUPABASE_URL и SUPABASE_KEY в config.js";
   let { data: { session } } = await db.auth.getSession();
   if (!session) {
     const { data, error } = await db.auth.signInAnonymously();

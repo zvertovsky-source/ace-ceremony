@@ -51,11 +51,8 @@ dialog h3{margin-bottom:18px}
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// ВСТАВЬ СВОИ ДАННЫЕ: Supabase → Project Settings → API
-const SUPABASE_URL = "https://jgwptrhhltukdkfkecsm.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnd3B0cmhobHR1a2RrZmtlY3NtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMjAxNzYsImV4cCI6MjExMzU5NjE3Nn0.1Q226t9YNArH1KbM95c5OBtEOg0lN9zjKnHcOHEEI-c"; // только anon / publishable, НЕ service_role
-
 const db = SUPABASE_URL ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const $ = id => document.getElementById(id);
 const dlg = $("dlg");
