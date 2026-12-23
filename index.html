@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Премия года 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0a08;--card:#19120d;--orange:#ff7a00;--amber:#ffb347;--text:#fff4e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Onest,sans-serif}
+h1,h2,h3{font-family:Unbounded,sans-serif}
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 110%,#ff7a0055,transparent 65%)}
+h1{font-size:clamp(2.4rem,9vw,6.5rem);line-height:1.1;color:var(--orange);text-shadow:0 0 40px #ff7a0080}
+.btn{background:var(--orange);color:#160b00;border:0;border-radius:12px;padding:16px 36px;font:600 1.1rem Unbounded,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 0 28px #ff7a0090}
+.btn:hover{background:var(--amber)}
+main{max-width:1000px;margin:auto;padding:70px 20px}
+h2{text-align:center;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
+.card{background:var(--card);color:inherit;border:1px solid #ff7a0040;border-radius:14px;aspect-ratio:1;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;font:inherit}
+.card:hover{border-color:var(--orange);box-shadow:0 0 30px #ff7a0066}
+.pic{flex:1;width:100%;min-height:0;object-fit:cover;background:linear-gradient(140deg,#3a1d05,#120b06)}
+.card h3{font-size:1rem;padding:16px}
+.done h3::after{content:" ✓";color:var(--orange)}
+dialog{margin:auto;width:min(440px,92vw);background:var(--card);color:var(--text);border:1px solid var(--orange);border-radius:16px;padding:26px;box-shadow:0 0 50px #ff7a0055}
+dialog::backdrop{background:#000c}
+dialog h3{margin-bottom:18px}
+.opt{display:block;width:100%;text-align:left;margin-bottom:10px;padding:13px 16px;border-radius:10px;border:1px solid #ff7a0055;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.opt:hover:enabled{background:#ff7a0022}
+.opt:disabled{cursor:default}
+.opt.mine{background:var(--orange);color:#160b00}
+#msg{min-height:1.5em;margin:6px 0 12px;color:var(--amber)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>ПРЕМИЯ<br>ГОДА 2026</h1>
+  <a class="btn" href="#nominations">Голосовать!</a>
+</header>
+<main id="nominations">
+  <h2>Номинации</h2>
+  <div class="grid" id="grid">Загрузка…</div>
+</main>
+<dialog id="dlg">
+  <h3 id="title"></h3>
+  <div id="options"></div>
+  <p id="msg" role="status"></p>
+  <button class="btn" onclick="dlg.close()">Закрыть</button>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ВСТАВЬ СВОИ ДАННЫЕ: Supabase → Project Settings → API
+const SUPABASE_URL = "";
+const SUPABASE_KEY = ""; // только anon / publishable, НЕ service_role
+
+const db = SUPABASE_URL ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const $ = id => document.getElementById(id);
+const dlg = $("dlg");
+const votes = {};     // nomination_id -> nominee_id
+const counts = {};    // nominee_id -> голоса (только после окончания)
+
+const demo = ["Человек года","Самый смешной человек","Мем года","Открытие года"].map((title, i) => ({
+  id: i + 1, title, image_url: null,
+  nominees: [1,2,3].map(n => ({ id: i * 10 + n, name: "Участник " + n }))
+}));
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function render(list) {
+  $("grid").replaceChildren(...list.map(n => {
+    const card = el("button", "card" + (votes[n.id] ? " done" : ""));
+    const pic = el(n.image_url ? "img" : "div", "pic");
+    if (n.image_url) { pic.src = n.image_url; pic.alt = ""; }
+    card.append(pic, el("h3", "", n.title));
+    card.onclick = () => { openNomination(n, list); };
+    return card;
+  }));
+}
+
+function openNomination(n, list) {
+  const finished = Object.keys(counts).length > 0;
+  $("title").textContent = n.title;
+  $("msg").textContent = finished ? "Голосование завершено" : votes[n.id] ? "Твой голос принят" : "";
+  $("options").replaceChildren(...n.nominees.map(p => {
+    const label = finished ? `${p.name}: ${counts[p.id] || 0}` : p.name;
+    const b = el("button", "opt" + (votes[n.id] === p.id ? " mine" : ""), label);
+    b.disabled = finished || !!votes[n.id];
+    b.onclick = () => vote(n, p, list);
+    return b;
+  }));
+  if (!dlg.open) dlg.showModal();
+}
+
+async function vote(n, p, list) {
+  $("options").querySelectorAll("button").forEach(b => b.disabled = true);
+  if (db) {
+    const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: p.id });
+    if (error) {
+      openNomination(n, list);
+      $("msg").textContent = "Не получилось: возможно, ты уже голосовал или приём закрыт.";
+      return;
+    }
+  }
+  votes[n.id] = p.id;
+  render(list);
+  openNomination(n, list);
+}
+
+async function init() {
+  if (!db) return render(demo);   // демо-режим без базы
+  const { data: s } = await db.auth.getSession();
+  if (!s.session) {
+    const { error } = await db.auth.signInAnonymously();
+    if (error) throw error;
+  }
+  const [noms, mine, res] = await Promise.all([
+    db.from("nominations").select("id,title,image_url,nominees(id,name)").order("id"),
+    db.from("votes").select("nomination_id,nominee_id"),
+    db.rpc("get_results")
+  ]);
+  if (noms.error) throw noms.error;
+  (mine.data || []).forEach(v => votes[v.nomination_id] = v.nominee_id);
+  (res.data || []).forEach(r => counts[r.nominee_id] = r.total);
+  render(noms.data);
+}
+init().catch(e => { console.error(e); $("grid").textContent = "Не удалось загрузить номинации. Обнови страницу."; });
+</script>
+</body>
+</html>

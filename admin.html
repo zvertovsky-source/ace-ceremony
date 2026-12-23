@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка: Премия года 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0a08;--card:#19120d;--orange:#ff7a00;--amber:#ffb347;--text:#fff4e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Onest,sans-serif}
+h1,h2,h3{font-family:Unbounded,sans-serif}
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 110%,#ff7a0055,transparent 65%)}
+h1{font-size:clamp(2.4rem,9vw,6.5rem);line-height:1.1;color:var(--orange);text-shadow:0 0 40px #ff7a0080}
+.btn{background:var(--orange);color:#160b00;border:0;border-radius:12px;padding:16px 36px;font:600 1.1rem Unbounded,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 0 28px #ff7a0090}
+.btn:hover{background:var(--amber)}
+main{max-width:1000px;margin:auto;padding:70px 20px}
+h2{text-align:center;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
+.card{background:var(--card);color:inherit;border:1px solid #ff7a0040;border-radius:14px;aspect-ratio:1;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;font:inherit}
+.card:hover{border-color:var(--orange);box-shadow:0 0 30px #ff7a0066}
+.pic{flex:1;width:100%;min-height:0;object-fit:cover;background:linear-gradient(140deg,#3a1d05,#120b06)}
+.card h3{font-size:1rem;padding:16px}
+.done h3::after{content:" ✓";color:var(--orange)}
+dialog{margin:auto;width:min(440px,92vw);background:var(--card);color:var(--text);border:1px solid var(--orange);border-radius:16px;padding:26px;box-shadow:0 0 50px #ff7a0055}
+dialog::backdrop{background:#000c}
+dialog h3{margin-bottom:18px}
+.opt{display:block;width:100%;text-align:left;margin-bottom:10px;padding:13px 16px;border-radius:10px;border:1px solid #ff7a0055;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.opt:hover:enabled{background:#ff7a0022}
+.opt:disabled{cursor:default}
+.opt.mine{background:var(--orange);color:#160b00}
+#msg{min-height:1.5em;margin:6px 0 12px;color:var(--amber)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+input{display:block;width:100%;margin-bottom:12px;padding:12px;border-radius:10px;border:1px solid #ff7a0055;background:var(--bg);color:var(--text);font:inherit}
+form{max-width:440px;margin:0 auto 40px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.opt{width:auto;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <h2>Управление премией</h2>
+  <p id="status" role="status">Подключение…</p>
+  <form id="addNom" hidden>
+    <input id="nomTitle" placeholder="Название номинации" required>
+    <input id="nomFile" type="file" accept="image/*">
+    <button class="btn">Добавить номинацию</button>
+  </form>
+  <div class="grid" id="grid"></div>
+</main>
+<dialog id="dlg">
+  <h3 id="title"></h3>
+  <label>Новая картинка<input id="newFile" type="file" accept="image/*"></label>
+  <div id="people"></div>
+  <form id="addPerson">
+    <input id="personName" placeholder="Имя участника" required>
+    <button class="btn">Добавить участника</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <div class="row">
+    <button class="opt" id="delNom">Удалить номинацию</button>
+    <button class="opt" onclick="dlg.close()">Закрыть</button>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ТЕ ЖЕ данные, что и в index.html
+const SUPABASE_URL = "";
+const SUPABASE_KEY = ""; // только anon / publishable, НЕ service_role
+
+const db = SUPABASE_URL ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const $ = id => document.getElementById(id);
+const dlg = $("dlg");
+let list = [], current = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+// выполняет действие, показывает ошибку, обновляет список
+async function run(action) {
+  const out = dlg.open ? $("msg") : $("status");
+  out.textContent = "Сохраняю…";
+  try {
+    const { data, error } = await action();
+    if (error) throw error;
+    if (Array.isArray(data) && !data.length) throw new Error("нет прав или запись уже удалена");
+    await load();
+    out.textContent = "Готово";
+    return true;
+  } catch (e) {
+    out.textContent = "Ошибка: " + e.message;
+    return false;
+  }
+}
+
+async function upload(file) {
+  const path = Date.now() + "." + file.name.split(".").pop().toLowerCase();
+  const { error } = await db.storage.from("images").upload(path, file);
+  if (error) throw error;
+  return db.storage.from("images").getPublicUrl(path).data.publicUrl;
+}
+
+async function load() {
+  const { data, error } = await db.from("nominations")
+    .select("id,title,image_url,nominees(id,name)").order("id");
+  if (error) throw error;
+  list = data;
+  $("grid").replaceChildren(...list.map(n => {
+    const card = el("button", "card");
+    const pic = el(n.image_url ? "img" : "div", "pic");
+    if (n.image_url) { pic.src = n.image_url; pic.alt = ""; }
+    card.append(pic, el("h3", "", n.title));
+    card.onclick = () => { current = n.id; $("msg").textContent = ""; fill(); dlg.showModal(); };
+    return card;
+  }));
+  if (dlg.open) fill();
+}
+
+function fill() {
+  const n = list.find(x => x.id === current);
+  if (!n) return dlg.close();
+  $("title").textContent = n.title;
+  $("people").replaceChildren(...n.nominees.map(p => {
+    const row = el("div", "row");
+    const del = el("button", "opt", "Удалить");
+    del.onclick = () => confirm(`Удалить «${p.name}» вместе с голосами?`) &&
+      run(() => db.from("nominees").delete().eq("id", p.id).select());
+    row.append(el("span", "", p.name), del);
+    return row;
+  }));
+}
+
+$("addNom").onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector("button");
+  button.disabled = true;
+  const ok = await run(async () => {
+    const file = $("nomFile").files[0];
+    const image_url = file ? await upload(file) : null;
+    return db.from("nominations").insert({ title: $("nomTitle").value.trim(), image_url }).select();
+  });
+  if (ok) e.target.reset();
+  button.disabled = false;
+};
+
+$("newFile").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  await run(async () => db.from("nominations")
+    .update({ image_url: await upload(file) }).eq("id", current).select());
+  e.target.value = "";
+};
+
+$("addPerson").onsubmit = async e => {
+  e.preventDefault();
+  if (await run(() => db.from("nominees")
+      .insert({ nomination_id: current, name: $("personName").value.trim() }).select()))
+    e.target.reset();
+};
+
+$("delNom").onclick = () => confirm("Удалить номинацию вместе с участниками и голосами?") &&
+  run(() => db.from("nominations").delete().eq("id", current).select());
+
+async function init() {
+  if (!db) return $("status").textContent = "Впиши SUPABASE_URL и SUPABASE_KEY в admin.html";
+  let { data: { session } } = await db.auth.getSession();
+  if (!session) {
+    const { data, error } = await db.auth.signInAnonymously();
+    if (error) throw error;
+    session = data.session;
+  }
+  const { data: admin, error } = await db.rpc("is_admin");
+  if (error) throw error;
+  if (!admin) {
+    $("status").textContent = "Один раз выполни в SQL Editor: insert into admins values ('" + session.user.id + "'); и обнови страницу.";
+    return;
+  }
+  $("status").textContent = "";
+  $("addNom").hidden = false;
+  await load();
+}
+init().catch(e => $("status").textContent = "Ошибка: " + e.message);
+</script>
+</body>
+</html>
