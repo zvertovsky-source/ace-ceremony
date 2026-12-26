@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600&family=Forum&display=swap');
+:root{--orange:#ff7a00;--amber:#ffb347;--text:#fff4e8}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{background:#000;color:var(--text);font:18px/1.5 'Fira Sans Condensed',sans-serif}
+h1,h2,h3,.name{font-family:Forum,serif;font-weight:400;letter-spacing:.03em;text-transform:uppercase}
+h2{font-size:clamp(2rem,6vw,3.2rem);text-align:center;margin-bottom:28px}
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px;background:radial-gradient(ellipse at 50% 100%,#ff7a0033,transparent 60%)}
+.logo{width:min(90vw,650px)}
+.vote{width:min(86vw,440px)}
+.vote img{display:block;width:100%;transition:.25s}
+.vote:hover img,.vote:focus-visible img{filter:brightness(1.3) drop-shadow(0 0 22px var(--orange));transform:scale(1.03)}
+section,main{max-width:1000px;margin:auto;padding:60px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,280px));justify-content:center;gap:34px}
+.card{display:block;background:none;border:0;color:#fff;font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-5px)}
+.card img,.card .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:12px}
+.ph{background:#1a0f07}
+.card:hover img,.card:hover .ph{filter:drop-shadow(0 0 16px #ff7a0099)}
+.person.on img,.person.on .ph{outline:3px solid var(--orange);box-shadow:0 0 30px var(--orange)}
+.nick{display:block;color:var(--amber)}
+.center{text-align:center;white-space:pre-wrap}
+.desc{margin:0 auto 34px;max-width:640px}
+.btn{display:inline-block;background:var(--orange);color:#160b00;border:0;border-radius:12px;padding:12px 30px;font:600 1.1rem 'Fira Sans Condensed',sans-serif;cursor:pointer;box-shadow:0 0 24px #ff7a0080}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+a.back{color:var(--amber)}
+#send{display:block;margin:36px auto 14px}
+input,textarea{display:block;width:100%;margin-bottom:12px;padding:12px;border-radius:10px;border:1px solid #ff7a0055;background:#140c06;color:var(--text);font:inherit}
+form{max-width:480px;margin:0 auto 24px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:480px;margin:0 auto 10px}
+.row input{width:auto;margin:0}
+.row span{flex:1}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
