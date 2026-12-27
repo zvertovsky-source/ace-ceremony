@@ -11,6 +11,7 @@
   <h2>Админка ACE</h2>
   <p class="center" id="status" role="status">Подключение…</p>
   <div id="panel" hidden>
+    <p class="center desc"><button class="btn" id="optimize" type="button">Сжать загруженные картинки</button></p>
     <h2>Люди</h2>
     <form id="addPerson">
       <input name="name" placeholder="Имя" required>
@@ -52,9 +53,20 @@ async function run(action) {
     return false;
   }
 }
+// уменьшает картинку до 700 px перед загрузкой
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 700 / Math.max(img.width, img.height));
+  const c = el("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(done => c.toBlob(done, "image/webp", 0.82));
+}
 async function upload(file) {
-  const path = Date.now() + "." + file.name.split(".").pop().toLowerCase();
-  await q(db.storage.from("images").upload(path, file));
+  const small = await shrink(file);
+  const path = Date.now() + "." + small.type.split("/")[1];
+  await q(db.storage.from("images").upload(path, small, { contentType: small.type, cacheControl: "31536000" }));
   return db.storage.from("images").getPublicUrl(path).data.publicUrl;
 }
 function button(text, onclick) {
@@ -112,6 +124,19 @@ async function load() {
   }));
 }
 let openId = null;
+
+$("optimize").onclick = () => run(async () => {
+  for (const [table, column] of [["nominations", "image_url"], ["people", "photo_url"], ["king", "image_url"]]) {
+    for (const row of await q(db.from(table).select("id," + column))) {
+      if (!row[column]) continue;
+      const response = await fetch(row[column]);
+      if (!response.ok) continue;
+      const old = await response.blob();
+      if (old.size < 150000) continue;
+      await q(db.from(table).update({ [column]: await upload(old) }).eq("id", row.id));
+    }
+  }
+});
 
 function submit(id, save) {
   $(id).onsubmit = async e => {
