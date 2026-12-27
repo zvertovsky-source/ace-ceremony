@@ -7,17 +7,21 @@ body{background:#000;color:var(--text);font:18px/1.5 'Fira Sans Condensed',sans-
 h1,h2,h3,.name{font-family:Forum,serif;font-weight:400;letter-spacing:.03em;text-transform:uppercase}
 h2{font-size:clamp(2rem,6vw,3.2rem);text-align:center;margin-bottom:28px}
 .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px;background:radial-gradient(ellipse at 50% 100%,#ff7a0033,transparent 60%)}
-.logo{width:min(90vw,650px)}
-.vote{width:min(86vw,440px)}
+.logo{display:grid;width:min(90vw,650px)}
+.logo img{grid-area:1/1;width:100%;animation:float 3s ease-in-out infinite alternate}
+.logo img:nth-child(2){animation-delay:-3s}
+@keyframes float{from{transform:translateY(-8px)}to{transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.logo img{animation:none}}
+.vote{width:min(70vw,320px)}
 .vote img{display:block;width:100%;transition:.25s}
-.vote:hover img,.vote:focus-visible img{filter:brightness(1.3) drop-shadow(0 0 22px var(--orange));transform:scale(1.03)}
+.vote:hover img,.vote:focus-visible img{filter:saturate(1.35) drop-shadow(0 0 7px #ff4d00) drop-shadow(0 0 16px #d93600);transform:scale(1.03)}
 section,main{max-width:1000px;margin:auto;padding:60px 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,280px));justify-content:center;gap:34px}
 .card{display:block;background:none;border:0;color:#fff;font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:.2s}
 .card:hover{transform:translateY(-5px)}
 .card img,.card .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:12px}
 .ph{background:#1a0f07}
-.card:hover img,.card:hover .ph{filter:drop-shadow(0 0 16px #ff7a0099)}
+.person:hover img,.person:hover .ph{filter:drop-shadow(0 0 16px #ff7a0099)}
 .person.on img,.person.on .ph{outline:3px solid var(--orange);box-shadow:0 0 30px var(--orange)}
 .nick{display:block;color:var(--amber)}
 .center{text-align:center;white-space:pre-wrap}
