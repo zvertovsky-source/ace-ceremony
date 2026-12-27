@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="home">
   <header class="hero">
     <h1 class="logo" aria-label="ACE"><img src="ace-a.webp" alt=""><img src="ace-c.webp" alt=""><img src="ace-e.webp" alt=""></h1>
-    <a class="vote" href="#nominations"><img src="vote.webp" alt="Голосовать"></a>
+    <a class="imgbtn vote" href="#nominations"><img src="btn-vote.webp" alt="Голосовать"></a>
   </header>
   <section id="nominations">
     <h2>Номинации</h2>
@@ -23,11 +23,11 @@
   </section>
 </div>
 <main id="page" hidden>
-  <a class="back" href="#nominations">← Все номинации</a>
+  <a class="imgbtn back" href="#nominations"><img src="btn-back.webp" alt="Назад"></a>
   <h2 id="title"></h2>
   <p class="center desc" id="desc"></p>
   <div class="grid" id="people"></div>
-  <button class="btn" id="send">Отправить голос</button>
+  <button class="imgbtn" id="send"><img src="btn-send.webp" alt="Отправить голос"></button>
   <p class="center" id="msg" role="status"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
