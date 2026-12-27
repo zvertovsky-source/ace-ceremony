@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACE</title>
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<div id="home">
+  <header class="hero">
+    <h1 class="logo" aria-label="ACE"><img src="ace-a.webp" alt=""><img src="ace-c.webp" alt=""><img src="ace-e.webp" alt=""></h1>
+    <a class="vote" href="#nominations"><img src="vote.webp" alt="Голосовать"></a>
+  </header>
+  <section id="nominations">
+    <h2>Номинации</h2>
+    <p class="center" id="status">Загрузка…</p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section class="center">
+    <h2>ACE KING</h2>
+    <div id="king"></div>
+  </section>
+</div>
+<main id="page" hidden>
+  <a class="back" href="#nominations">← Все номинации</a>
+  <h2 id="title"></h2>
+  <p class="center desc" id="desc"></p>
+  <div class="grid" id="people"></div>
+  <button class="btn" id="send">Отправить голос</button>
+  <p class="center" id="msg" role="status"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+let list = [], chosen = null, finished = false;
+const votes = {}, counts = {};
+
+function route() {
+  const n = list.find(x => location.hash === "#n" + x.id);
+  $("home").hidden = !!n;
+  $("page").hidden = !n;
+  if (!n) {
+    if (location.hash === "#nominations") $("nominations").scrollIntoView();
+    return;
+  }
+  chosen = votes[n.id] || null;
+  $("title").textContent = n.title;
+  $("desc").textContent = n.description || "";
+  $("msg").textContent = finished ? "Голосование завершено" : votes[n.id] ? "Твой голос принят" : "";
+  const locked = finished || !!votes[n.id];
+  $("send").disabled = true;
+  $("people").replaceChildren(...n.nominees.map(x => {
+    const card = personCard(x.people);
+    if (chosen === x.id) card.classList.add("on");
+    if (finished) card.append(el("span", "", "Голосов: " + (counts[x.id] || 0)));
+    card.onclick = () => {
+      if (locked) return;
+      chosen = x.id;
+      $("people").querySelectorAll(".card").forEach(c => c.classList.toggle("on", c === card));
+      $("send").disabled = false;
+    };
+    return card;
+  }));
+  $("send").onclick = async () => {
+    $("send").disabled = true;
+    const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: chosen });
+    if (error) {
+      $("msg").textContent = "Не получилось: " + error.message;
+      $("send").disabled = false;
+      return;
+    }
+    votes[n.id] = chosen;
+    route();
+  };
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+async function init() {
+  if (!db) throw new Error("заполни config.js");
+  await signIn();
+  const [noms, mine, res, king] = await Promise.all([
+    getNominations(),
+    q(db.from("votes").select("nomination_id,nominee_id")),
+    q(db.rpc("get_results")),
+    q(db.from("king").select("body,image_url").single())
+  ]);
+  list = noms;
+  mine.forEach(v => votes[v.nomination_id] = v.nominee_id);
+  res.forEach(r => counts[r.nominee_id] = r.total);
+  finished = res.length > 0;
+  $("status").textContent = "";
+  $("grid").replaceChildren(...list.map(n => {
+    const a = el("a", "card");
+    a.href = "#n" + n.id;
+    a.append(picture(n.image_url), el("h3", "", n.title));
+    return a;
+  }));
+  if (king.image_url) {
+    const img = picture(king.image_url);
+    img.style.maxWidth = "min(100%,360px)";
+    $("king").append(img);
+  }
+  $("king").append(el("p", "", king.body));
+  addEventListener("hashchange", route);
+  route();
+}
+init().catch(e => $("status").textContent = "Ошибка: " + e.message);
+</script>
+</body>
+</html>
