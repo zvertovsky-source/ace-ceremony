@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
+<nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
 <div id="home">
   <header class="hero">
     <h1 class="logo" aria-label="ACE"><img src="ace-a.webp" alt=""><img src="ace-c.webp" alt=""><img src="ace-e.webp" alt=""></h1>
@@ -22,6 +23,12 @@
     <div id="king"></div>
   </section>
 </div>
+<main id="info" hidden>
+  <a class="imgbtn back" href="#"><img src="btn-back.webp" alt="Назад"></a>
+  <h2 id="infoTitle"></h2>
+  <p class="center desc" id="infoText"></p>
+  <div class="grid" id="members"></div>
+</main>
 <main id="page" hidden>
   <a class="imgbtn back" href="#nominations"><img src="btn-back.webp" alt="Назад"></a>
   <h2 id="title"></h2>
@@ -32,15 +39,33 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script>
 let list = [], chosen = null, finished = false;
-const votes = {}, counts = {};
+const votes = {}, counts = {}, texts = {};
+const tabs = { "#about": "О премии", "#rules": "Правила", "#members": "Участники" };
+
+function showInfo() {
+  const hash = location.hash;
+  $("infoTitle").textContent = tabs[hash];
+  $("infoText").textContent = texts[hash.slice(1)] || "";
+  const people = new Map();
+  if (hash === "#members") list.forEach(n => n.nominees.forEach(x => people.set(x.person_id, x.people)));
+  $("members").replaceChildren(...[...people.values()].map(p => {
+    const card = personCard(p);
+    card.className = "card static";
+    return card;
+  }));
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
 
 function route() {
   const n = list.find(x => location.hash === "#n" + x.id);
-  $("home").hidden = !!n;
+  const tab = tabs[location.hash];
+  $("home").hidden = !!(n || tab);
   $("page").hidden = !n;
+  $("info").hidden = !tab;
+  if (tab) return showInfo();
   if (!n) {
     if (location.hash === "#nominations") $("nominations").scrollIntoView();
     return;
@@ -87,6 +112,8 @@ async function init() {
     q(db.from("king").select("body,image_url").single())
   ]);
   list = noms;
+  const pages = await q(db.from("pages").select("id,body")).catch(() => []);
+  pages.forEach(p => texts[p.id] = p.body);
   mine.forEach(v => votes[v.nomination_id] = v.nominee_id);
   res.forEach(r => counts[r.nominee_id] = r.total);
   finished = res.length > 0;

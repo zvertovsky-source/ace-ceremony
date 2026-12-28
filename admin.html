@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main>
@@ -12,6 +12,9 @@
   <p class="center" id="status" role="status">Подключение…</p>
   <div id="panel" hidden>
     <p class="center desc"><button class="btn" id="optimize" type="button">Сжать загруженные картинки</button></p>
+    <h2>Вкладки</h2>
+    <form id="about"><textarea name="body" rows="6" placeholder="О премии"></textarea><button class="btn">Сохранить «О премии»</button></form>
+    <form id="rules"><textarea name="body" rows="6" placeholder="Правила"></textarea><button class="btn">Сохранить «Правила»</button></form>
     <h2>Люди</h2>
     <form id="addPerson">
       <input name="name" placeholder="Имя" required>
@@ -38,7 +41,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -85,9 +88,23 @@ async function load() {
     q(db.from("people").select("*").order("id")), getNominations()
   ]);
   $("people").replaceChildren(...people.map(p => {
-    const row = el("div", "row");
-    row.append(el("span", "", p.name + (p.nick ? ` (${p.nick})` : "")), remover("people", p.id, p.name));
-    return row;
+    const box = el("details"), name = el("input"), nick = el("input"), file = el("input");
+    name.value = p.name;
+    name.placeholder = "Имя";
+    nick.value = p.nick || "";
+    nick.placeholder = "Ник";
+    file.type = "file";
+    file.accept = "image/*";
+    const save = button("Сохранить", () => run(async () => {
+      if (!name.value.trim()) throw new Error("Имя не может быть пустым");
+      const change = { name: name.value.trim(), nick: nick.value.trim() };
+      if (file.files[0]) change.photo_url = await upload(file.files[0]);
+      await q(db.from("people").update(change).eq("id", p.id));
+    }));
+    box.className = "desc";
+    box.append(el("summary", "", p.name + (p.nick ? ` (${p.nick})` : "")), name, nick,
+      el("p", "", "Новое фото:"), file, save, " ", remover("people", p.id, p.name));
+    return box;
   }));
   $("noms").replaceChildren(...noms.map((n, i) => {
     const box = el("details"), head = el("summary", "name", n.title);
@@ -171,6 +188,13 @@ submit("addPerson", (d, url) => q(db.from("people").insert({ ...d, photo_url: ur
 submit("addNom", (d, url) => q(db.from("nominations").insert({ ...d, image_url: url })));
 submit("king", (d, url) => q(db.from("king").update(url ? { ...d, image_url: url } : d).eq("id", 1)));
 
+for (const id of ["about", "rules"]) {
+  $(id).onsubmit = e => {
+    e.preventDefault();
+    run(() => q(db.from("pages").update({ body: e.target.elements.body.value }).eq("id", id)));
+  };
+}
+
 async function init() {
   if (!db) throw new Error("заполни config.js");
   const session = await signIn();
@@ -179,6 +203,7 @@ async function init() {
     return;
   }
   $("king").elements.body.value = (await q(db.from("king").select("body").single())).body;
+  for (const p of await q(db.from("pages").select("id,body"))) $(p.id).elements.body.value = p.body;
   await load();
   $("panel").hidden = false;
   $("status").textContent = "";

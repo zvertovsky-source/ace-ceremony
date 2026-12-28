@@ -46,3 +46,9 @@ input.switch:checked::after{left:23px}
 .order{align-items:flex-start}
 .order details{flex:1;min-width:0;margin:0}
 .order .btn{padding:4px 14px}
+nav{position:absolute;top:0;left:0;width:100%;z-index:2;display:flex;justify-content:center;flex-wrap:wrap;gap:8px 36px;padding:18px 12px}
+nav a{color:var(--text);text-decoration:none;font:1.3rem Forum,serif;text-transform:uppercase;letter-spacing:.06em}
+nav a:hover{color:var(--orange)}
+main{padding-top:80px}
+.nick{font-family:Forum,serif}
+.static,.static:hover{cursor:default;transform:none}
