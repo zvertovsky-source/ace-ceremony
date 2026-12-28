@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
@@ -41,7 +41,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=6"></script>
+<script src="common.js?v=7"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -84,6 +84,7 @@ function remover(table, id, what) {
 }
 
 async function load() {
+  await saving;
   const [people, noms] = await Promise.all([
     q(db.from("people").select("*").order("id")), getNominations()
   ]);
@@ -142,21 +143,45 @@ async function load() {
       box.append(row);
     });
     box.append(remover("nominations", n.id, n.title));
-    const move = step => run(async () => {
-      const order = noms.map(x => x.id);
-      [order[i], order[i + step]] = [order[i + step], order[i]];
-      for (const [position, id] of order.entries())
-        await q(db.from("nominations").update({ position }).eq("id", id));
-    });
-    const up = button("↑", () => move(-1)), down = button("↓", () => move(1));
-    up.disabled = i === 0;
-    down.disabled = i === noms.length - 1;
     const line = el("div", "row order");
-    line.append(box, up, down);
+    line.dataset.id = n.id;
+    const move = step => {
+      const other = step < 0 ? line.previousElementSibling : line.nextElementSibling;
+      if (!other) return;
+      step < 0 ? other.before(line) : other.after(line);
+      arrows();
+      saveOrder();
+    };
+    line.append(box, button("↑", () => move(-1)), button("↓", () => move(1)));
     return line;
   }));
+  arrows();
 }
 let openId = null;
+let saving = Promise.resolve();
+
+function arrows() {
+  const lines = [...$("noms").children];
+  lines.forEach((line, i) => {
+    const [up, down] = line.querySelectorAll(":scope > button");
+    up.disabled = i === 0;
+    down.disabled = i === lines.length - 1;
+  });
+}
+// строки уже переставлены на экране, здесь только сохраняем порядок в базе
+function saveOrder() {
+  const ids = [...$("noms").children].map(line => Number(line.dataset.id));
+  $("status").textContent = "Сохраняю порядок…";
+  saving = saving.then(async () => {
+    const rows = await Promise.all(ids.map((id, position) =>
+      q(db.from("nominations").update({ position }).eq("id", id).select("id"))));
+    if (rows.some(r => !r.length)) throw new Error("нет прав на изменение");
+    $("status").textContent = "Порядок сохранён";
+  }).catch(e => {
+    $("status").textContent = "Ошибка: " + e.message;
+    alert(e.message);
+  });
+}
 
 $("optimize").onclick = () => run(async () => {
   for (const [table, column] of [["nominations", "image_url"], ["people", "photo_url"], ["king", "image_url"]]) {

@@ -19,8 +19,6 @@ section,main{max-width:1000px;margin:auto;padding:60px 20px}
 .card:hover{transform:translateY(-5px)}
 .card img,.card .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:12px}
 .ph{background:#1a0f07}
-.person:hover img,.person:hover .ph{filter:drop-shadow(0 0 16px #ff7a0099)}
-.person.on img,.person.on .ph{outline:3px solid var(--orange);box-shadow:0 0 30px var(--orange)}
 .nick{display:block;color:var(--amber)}
 .center{text-align:center;white-space:pre-wrap}
 .desc{margin:0 auto 34px;max-width:640px;font-family:Forum,serif;font-size:1.35rem}
@@ -33,8 +31,7 @@ form{max-width:480px;margin:0 auto 24px}
 .row span{flex:1}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 .imgbtn{display:block;background:none;border:0;cursor:pointer}
-.imgbtn img{display:block;width:100%;transition:transform .25s}
-.imgbtn:hover:enabled img,a.imgbtn:hover img{transform:scale(1.04)}
+.imgbtn img{display:block;width:100%}
 .imgbtn:disabled{opacity:.4;cursor:default}
 .vote{width:min(70vw,320px)}
 .back{width:170px;margin-bottom:20px}
@@ -52,3 +49,24 @@ nav a:hover{color:var(--orange)}
 main{padding-top:80px}
 .nick{font-family:Forum,serif}
 .static,.static:hover{cursor:default;transform:none}
+/* свечение за ACE */
+.hero{overflow:hidden}
+.logo{position:relative;isolation:isolate}
+.logo::before{content:"";position:absolute;inset:-45% -15%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(255,120,0,.55),rgba(210,45,0,.25) 55%,transparent);animation:pulse 3.5s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.06)}}
+/* выбранный участник */
+#people,#members{gap:80px 52px}
+.person{position:relative}
+.person::after{content:"";position:absolute;top:100%;left:0;right:0;height:52px;pointer-events:none;background:radial-gradient(50% 100% at 50% 0,rgba(255,130,0,.95),rgba(255,80,0,.4) 45%,transparent);opacity:0;transform:scaleY(0);transform-origin:top;transition:opacity .6s,transform .6s ease-out}
+.person.on::after{opacity:1;transform:scaleY(1)}
+/* блик на кнопках */
+.imgbtn,.btn{position:relative;transition:transform .25s}
+.btn{overflow:hidden}
+a.imgbtn:hover,.imgbtn:hover:enabled{transform:scale(1.04)}
+.imgbtn::after,.btn::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,248,220,.8) 50%,transparent 60%) no-repeat 100% 0/250% 100%}
+.vote::after{-webkit-mask:url(btn-vote.webp) 0 0/100% 100%;mask:url(btn-vote.webp) 0 0/100% 100%}
+.back::after{-webkit-mask:url(btn-back.webp) 0 0/100% 100%;mask:url(btn-back.webp) 0 0/100% 100%}
+#send::after{-webkit-mask:url(btn-send.webp) 0 0/100% 100%;mask:url(btn-send.webp) 0 0/100% 100%}
+a.imgbtn:hover::after,.imgbtn:hover:enabled::after,.btn:hover:enabled::after{animation:shine .6s ease-out}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.logo::before,.imgbtn::after,.btn::after{animation:none!important}}
