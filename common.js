@@ -30,4 +30,4 @@ async function q(request) {
   return data;
 }
 const getNominations = () => q(db.from("nominations")
-  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url))").order("id"));
+  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url))").order("position").order("id"));

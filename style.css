@@ -39,3 +39,10 @@ form{max-width:480px;margin:0 auto 24px}
 .vote{width:min(70vw,320px)}
 .back{width:170px;margin-bottom:20px}
 #send{width:min(80vw,340px);margin:36px auto 14px}
+input.switch{appearance:none;flex:none;width:46px;height:26px;padding:0;border:0;border-radius:13px;background:#3a2a1e;position:relative;cursor:pointer;transition:.2s}
+input.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+input.switch:checked{background:var(--orange)}
+input.switch:checked::after{left:23px}
+.order{align-items:flex-start}
+.order details{flex:1;min-width:0;margin:0}
+.order .btn{padding:4px 14px}

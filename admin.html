@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main>
@@ -38,7 +38,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=5"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -89,7 +89,7 @@ async function load() {
     row.append(el("span", "", p.name + (p.nick ? ` (${p.nick})` : "")), remover("people", p.id, p.name));
     return row;
   }));
-  $("noms").replaceChildren(...noms.map(n => {
+  $("noms").replaceChildren(...noms.map((n, i) => {
     const box = el("details"), head = el("summary", "name", n.title);
     const desc = el("textarea");
     desc.value = n.description || "";
@@ -104,9 +104,14 @@ async function load() {
     box.className = "desc";
     box.open = openId === n.id;
     box.ontoggle = () => { if (box.open) openId = n.id; else if (openId === n.id) openId = null; };
-    box.append(head, desc, file, save, el("p", "", "Кто участвует:"));
+    const all = button("Добавить всех", () => run(async () => {
+      const rows = people.filter(p => !n.nominees.some(x => x.person_id === p.id))
+        .map(p => ({ nomination_id: n.id, person_id: p.id }));
+      if (rows.length) await q(db.from("nominees").insert(rows));
+    }));
+    box.append(head, desc, file, save, el("p", "", "Кто участвует:"), all);
     people.forEach(p => {
-      const row = el("label", "row"), check = el("input");
+      const row = el("label", "row"), check = el("input", "switch");
       const nominee = n.nominees.find(x => x.person_id === p.id);
       check.type = "checkbox";
       check.checked = !!nominee;
@@ -120,7 +125,18 @@ async function load() {
       box.append(row);
     });
     box.append(remover("nominations", n.id, n.title));
-    return box;
+    const move = step => run(async () => {
+      const order = noms.map(x => x.id);
+      [order[i], order[i + step]] = [order[i + step], order[i]];
+      for (const [position, id] of order.entries())
+        await q(db.from("nominations").update({ position }).eq("id", id));
+    });
+    const up = button("↑", () => move(-1)), down = button("↓", () => move(1));
+    up.disabled = i === 0;
+    down.disabled = i === noms.length - 1;
+    const line = el("div", "row order");
+    line.append(box, up, down);
+    return line;
   }));
 }
 let openId = null;
