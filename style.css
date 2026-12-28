@@ -8,11 +8,7 @@ h1,h2,h3,.name{font-family:Forum,serif;font-weight:400;letter-spacing:.03em;text
 h2{font-size:clamp(2rem,6vw,3.2rem);text-align:center;margin-bottom:28px}
 .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px;background:linear-gradient(transparent 85%,#000),url(bg.webp) center/cover no-repeat}
 .logo{display:grid;width:min(90vw,650px)}
-.logo img{grid-area:1/1;width:100%;will-change:transform;backface-visibility:hidden;animation:float 5s cubic-bezier(.45,0,.55,1) infinite alternate}
-.logo img:nth-child(2){animation-delay:-6.7s}
-.logo img:nth-child(3){animation-delay:-3.3s}
 @keyframes float{from{transform:translate3d(0,-9px,0) rotate(.02deg)}to{transform:translate3d(0,9px,0) rotate(.02deg)}}
-@media (prefers-reduced-motion:reduce){.logo img{animation:none}}
 section,main{max-width:1000px;margin:auto;padding:60px 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,280px));justify-content:center;gap:34px}
 .card{display:block;background:none;border:0;color:#fff;font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:.2s}
@@ -49,16 +45,6 @@ nav a:hover{color:var(--orange)}
 main{padding-top:80px}
 .nick{font-family:Forum,serif}
 .static,.static:hover{cursor:default;transform:none}
-/* свечение за ACE */
-.hero{overflow:hidden}
-.logo{position:relative;isolation:isolate}
-.logo::before{content:"";position:absolute;inset:-45% -15%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(255,120,0,.55),rgba(210,45,0,.25) 55%,transparent);animation:pulse 3.5s ease-in-out infinite alternate}
-@keyframes pulse{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.06)}}
-/* выбранный участник */
-#people,#members{gap:80px 52px}
-.person{position:relative}
-.person::after{content:"";position:absolute;top:100%;left:0;right:0;height:52px;pointer-events:none;background:radial-gradient(50% 100% at 50% 0,rgba(255,130,0,.95),rgba(255,80,0,.4) 45%,transparent);opacity:0;transform:scaleY(0);transform-origin:top;transition:opacity .6s,transform .6s ease-out}
-.person.on::after{opacity:1;transform:scaleY(1)}
 /* блик на кнопках */
 .imgbtn,.btn{position:relative;transition:transform .25s}
 .btn{overflow:hidden}
@@ -70,3 +56,34 @@ a.imgbtn:hover,.imgbtn:hover:enabled{transform:scale(1.04)}
 a.imgbtn:hover::after,.imgbtn:hover:enabled::after,.btn:hover:enabled::after{animation:shine .6s ease-out}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.logo::before,.imgbtn::after,.btn::after{animation:none!important}}
+/* ACE: парение, блик, багровое свечение */
+.hero{overflow:hidden}
+.logo{position:relative;isolation:isolate}
+.logo::before{content:"";position:absolute;inset:-45% -15%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(190,10,30,.6),rgba(120,0,20,.3) 55%,transparent);animation:pulse 8s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.9}to{opacity:1}}
+.logo span{grid-area:1/1;position:relative;will-change:transform;animation:float 5s cubic-bezier(.45,0,.55,1) infinite alternate}
+.logo span:nth-child(2){animation-delay:-6.7s}
+.logo span:nth-child(3){animation-delay:-3.3s}
+.logo img{display:block;width:100%}
+.logo span::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,248,220,.75) 50%,transparent 60%) no-repeat 100% 0/250% 100%;animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,55%{background-position:100% 0}90%,100%{background-position:0 0}}
+.logo span:nth-child(1)::after{-webkit-mask:url(ace-a.webp) 0 0/100% 100%;mask:url(ace-a.webp) 0 0/100% 100%}
+.logo span:nth-child(2)::after{-webkit-mask:url(ace-c.webp) 0 0/100% 100%;mask:url(ace-c.webp) 0 0/100% 100%}
+.logo span:nth-child(3)::after{-webkit-mask:url(ace-e.webp) 0 0/100% 100%;mask:url(ace-e.webp) 0 0/100% 100%}
+/* выбор участника */
+body{overflow-x:hidden}
+#people,#members{gap:44px 40px}
+.solo,.solo:hover{cursor:default;transform:none}
+/* блик по рамке номинации: от двух углов по кругу */
+@property --a{syntax:"<angle>";inherits:false;initial-value:315deg}
+.frame{display:block;position:relative;margin-bottom:12px}
+.card .frame img,.card .frame .ph{margin:0}
+.frame::after{content:"";position:absolute;inset:0;padding:4px;pointer-events:none;opacity:0;background:conic-gradient(from var(--a),#fff3d0,#ff8a00 20deg,transparent 60deg 120deg,#ff8a00 160deg,#fff3d0,#ff8a00 200deg,transparent 240deg 300deg,#ff8a00 340deg,#fff3d0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+a.card:hover .frame::after{animation:ring .9s ease-in-out}
+@keyframes ring{0%{--a:315deg;opacity:0}15%,80%{opacity:1}100%{--a:495deg;opacity:0}}
+/* вкладки */
+nav a{transition:color .4s;position:relative}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;background:var(--orange);transform:scaleX(0);transition:transform .4s}
+nav a:hover::after{transform:scaleX(1)}
+#king p{font:1.7rem Forum,serif;letter-spacing:.03em}
+@media (prefers-reduced-motion:reduce){.logo span,.logo span::after{animation:none}}

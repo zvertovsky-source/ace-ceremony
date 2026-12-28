@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main>
@@ -34,14 +34,14 @@
     <h2>ACE KING</h2>
     <form id="king">
       <textarea name="body" rows="4" placeholder="Что написать"></textarea>
-      <label>Картинка (необязательно)<input name="file" type="file" accept="image/*"></label>
+      <img id="kingPreview" alt="" width="200" hidden><label>Изображение ACE KING<input name="file" type="file" accept="image/*"></label>
       <button class="btn">Сохранить</button>
     </form>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=7"></script>
+<script src="common.js?v=8"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -206,6 +206,7 @@ function submit(id, save) {
     btn.disabled = true;
     const ok = await run(async () => save(data, file.size ? await upload(file) : null));
     if (ok && id !== "king") form.reset();
+    if (ok && id === "king") { form.elements.file.value = ""; await showKing(); }
     btn.disabled = false;
   };
 }
@@ -220,6 +221,12 @@ for (const id of ["about", "rules"]) {
   };
 }
 
+async function showKing() {
+  const { image_url } = await q(db.from("king").select("image_url").single());
+  $("kingPreview").hidden = !image_url;
+  if (image_url) $("kingPreview").src = image_url;
+}
+
 async function init() {
   if (!db) throw new Error("заполни config.js");
   const session = await signIn();
@@ -229,6 +236,7 @@ async function init() {
   }
   $("king").elements.body.value = (await q(db.from("king").select("body").single())).body;
   for (const p of await q(db.from("pages").select("id,body"))) $(p.id).elements.body.value = p.body;
+  await showKing();
   await load();
   $("panel").hidden = false;
   $("status").textContent = "";
