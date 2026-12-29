@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -42,7 +42,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=16"></script>
+<script src="common.js?v=18"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -68,9 +68,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 function reset() {
   gen++;
   document.documentElement.style.overflow = "";
-  ["title", "desc", "msg"].forEach(id => $(id).classList.remove("dim"));
   $("send").classList.remove("veil", "flash");
-  $("page").querySelector(".back").classList.remove("float");
 }
 
 function route() {
@@ -92,7 +90,6 @@ function route() {
   const locked = finished || !!votes[n.id];
   const voted = !!votes[n.id];
   const send = $("send"), back = $("page").querySelector(".back");
-  const texts_ = [$("title"), $("desc"), $("msg")];
   const run = gen;
   let focused = null, busy = false;
 
@@ -102,13 +99,16 @@ function route() {
     chosen = Number(card.dataset.id);
     card.classList.add("on");
     document.documentElement.style.overflow = "hidden";
-    back.classList.add("float");
-    texts_.forEach(t => t.classList.add("dim"));
     cards.forEach(c => c !== card && c.classList.add("veil"));
     await wait(900);                       // остальные уходят в темноту
     if (run !== gen) return;
     const r = card.getBoundingClientRect();
-    card.style.translate = `${document.documentElement.clientWidth / 2 - r.left - r.width / 2}px ${innerHeight * .47 - r.top - r.height / 2}px`;
+    // свободное место: под описанием и над кнопкой; если тесно, карточка чуть уменьшается
+    const top = Math.max($("desc").getBoundingClientRect().bottom, 0) + 12;
+    const bottom = innerHeight * .96 - Math.min(innerWidth * .8, 340) * .27 - 16;
+    const size = Math.max(.55, Math.min(1, (bottom - top) / r.height));
+    card.style.translate = `${document.documentElement.clientWidth / 2 - r.left - r.width / 2}px ${top + Math.max(bottom - top, r.height * size) / 2 - r.top - r.height / 2}px`;
+    card.style.scale = size;
     await wait(1150);                      // выбранный подъезжает в центр
     if (run !== gen) return;
     send.classList.add("veil");
@@ -130,13 +130,11 @@ function route() {
     await wait(700);
     if (run !== gen) return;
     send.hidden = true;
-    focused.style.translate = "";
+    focused.style.translate = focused.style.scale = "";
     await wait(1150);
     if (run !== gen) return;
     focused.classList.remove("on");
     cards.forEach(c => c.classList.remove("veil"));
-    texts_.forEach(t => t.classList.remove("dim"));
-    back.classList.remove("float");
     document.documentElement.style.overflow = "";
     focused = chosen = null;
     await wait(900);
@@ -168,7 +166,6 @@ function route() {
     const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: chosen });
     if (error) {
       $("msg").textContent = "Не получилось: " + error.message;
-      $("msg").classList.remove("dim");
       send.disabled = false;
       busy = false;
       return;
