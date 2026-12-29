@@ -114,18 +114,21 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 @keyframes gold{from{background-position:0 0}to{background-position:-200% 0}}
 /* главный экран: всё привязано к картинке фона */
 .hero{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;background:#000}
-.scene{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,100svh * 1671 / 941);aspect-ratio:1671/941;background:url(bg3.webp) 0 0/100% 100%}
+.scene{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,100svh * 1671 / 941);aspect-ratio:1671/941;background:url(bg4.webp) 0 0/100% 100%}
 .scene::after{content:"";position:absolute;inset:80% 0 0;background:linear-gradient(transparent,#000);pointer-events:none}
 .scene .logo,.scene .vote{position:absolute;left:50%;translate:-50% -50%;z-index:1}
-.scene .logo{top:40%;width:37%}
-.scene .vote{left:50.4%;top:71.0%;width:25.8%}
+.scene .logo{top:39%;width:37%}
+.scene .vote{left:50.6%;top:73.1%;width:25%}
 .spark{position:absolute;left:var(--x);top:var(--y);width:16px;height:16px;margin:-8px;z-index:1;pointer-events:none;background:#ffe9c4;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);opacity:0;animation:spark 8s var(--d) ease-in-out infinite}
 @keyframes spark{0%,86%,100%{opacity:0;transform:scale(.2) rotate(0)}93%{opacity:.8;transform:scale(1) rotate(45deg)}}
 @media (max-width:700px){
 .hero{padding:0;min-height:560px}
-.scene{width:max(100%,100svh * 900 / 1900);aspect-ratio:900/1900;background-image:url(bg3-mobile.webp)}
+.scene{width:max(100%,100svh * 900 / 1900);aspect-ratio:900/1900;background-image:url(bg4-mobile.webp)}
 .scene .logo{top:32%;width:96%}
-.scene .vote{left:50.2%;top:60.5%;width:46%}
+.scene .vote{left:50.6%;top:61.5%;width:45%}
 .spark{left:var(--mx);top:var(--my);width:12px;height:12px;margin:-6px}
 }
 @media (prefers-reduced-motion:reduce){.spark,.person .nick{animation:none!important}}
+/* виньетка на фото участников; огоньки выбора рисуются поверх */
+.person .frame::before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 calc(var(--vig,.45) * 70px) calc(var(--vig,.45) * 34px) #000}
+.frame img,.frame .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover}

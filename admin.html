@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <main>
@@ -15,6 +15,12 @@
     <h2>Вкладки</h2>
     <form id="about"><textarea name="body" rows="6" placeholder="О премии"></textarea><button class="btn">Сохранить «О премии»</button></form>
     <form id="rules"><textarea name="body" rows="6" placeholder="Правила"></textarea><button class="btn">Сохранить «Правила»</button></form>
+    <h2>Виньетка на фото</h2>
+    <form id="vignette" class="center">
+      <span class="person" style="display:block;max-width:240px;margin:0 auto 12px"><span class="frame" id="vigPreview"></span></span>
+      <input name="body" type="range" min="0" max="100" value="45">
+      <button class="btn">Сохранить виньетку</button>
+    </form>
     <h2>Люди</h2>
     <form id="addPerson">
       <input name="name" placeholder="Имя" required>
@@ -41,7 +47,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=12"></script>
+<script src="common.js?v=13"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -214,10 +220,15 @@ submit("addPerson", (d, url) => q(db.from("people").insert({ ...d, photo_url: ur
 submit("addNom", (d, url) => q(db.from("nominations").insert({ ...d, image_url: url })));
 submit("king", (d, url) => q(db.from("king").update(url ? { ...d, image_url: url } : d).eq("id", 1)));
 
-for (const id of ["about", "rules"]) {
+$("vignette").oninput = e => setVignette(e.target.value);
+
+for (const id of ["about", "rules", "vignette"]) {
   $(id).onsubmit = e => {
     e.preventDefault();
-    run(() => q(db.from("pages").update({ body: e.target.elements.body.value }).eq("id", id)));
+    run(async () => {
+      const rows = await q(db.from("pages").update({ body: e.target.elements.body.value }).eq("id", id).select("id"));
+      if (!rows.length) throw new Error("не сохранилось: выполни vignette.sql");
+    });
   };
 }
 
@@ -238,6 +249,9 @@ async function init() {
   for (const p of await q(db.from("pages").select("id,body"))) $(p.id).elements.body.value = p.body;
   await showKing();
   await load();
+  setVignette($("vignette").elements.body.value);
+  const sample = await q(db.from("people").select("photo_url").not("photo_url", "is", null).limit(1));
+  $("vigPreview").append(picture(sample[0]?.photo_url));
   $("panel").hidden = false;
   $("status").textContent = "";
 }

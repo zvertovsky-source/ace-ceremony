@@ -14,7 +14,9 @@ function picture(url) {
 }
 function personCard(p) {
   const card = el("button", "card person");
-  card.append(picture(p.photo_url), el("span", "name", p.name), el("span", "nick", p.nick));
+  const frame = el("span", "frame");
+  frame.append(picture(p.photo_url));
+  card.append(frame, el("span", "name", p.name), el("span", "nick", p.nick));
   return card;
 }
 async function signIn() {
@@ -31,3 +33,6 @@ async function q(request) {
 }
 const getNominations = () => q(db.from("nominations")
   .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url))").order("position").order("id"));
+function setVignette(value) {
+  document.documentElement.style.setProperty("--vig", value / 100);
+}
