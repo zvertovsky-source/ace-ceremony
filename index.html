@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -42,7 +42,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=15"></script>
+<script src="common.js?v=16"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -62,7 +62,19 @@ function showInfo() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+let gen = 0;
+const wait = ms => new Promise(done => setTimeout(done, ms));
+// убирает всё, что осталось от анимации выбора
+function reset() {
+  gen++;
+  document.documentElement.style.overflow = "";
+  ["title", "desc", "msg"].forEach(id => $(id).classList.remove("dim"));
+  $("send").classList.remove("veil", "flash");
+  $("page").querySelector(".back").classList.remove("float");
+}
+
 function route() {
+  reset();
   const n = list.find(x => location.hash === "#n" + x.id);
   const tab = tabs[location.hash];
   $("home").hidden = !!(n || tab);
@@ -79,32 +91,108 @@ function route() {
   $("msg").textContent = finished ? "Голосование завершено" : votes[n.id] ? "Твой голос принят" : "";
   const locked = finished || !!votes[n.id];
   const voted = !!votes[n.id];
+  const send = $("send"), back = $("page").querySelector(".back");
+  const texts_ = [$("title"), $("desc"), $("msg")];
+  const run = gen;
+  let focused = null, busy = false;
+
+  async function focus(card) {
+    busy = true;
+    focused = card;
+    chosen = Number(card.dataset.id);
+    card.classList.add("on");
+    document.documentElement.style.overflow = "hidden";
+    back.classList.add("float");
+    texts_.forEach(t => t.classList.add("dim"));
+    cards.forEach(c => c !== card && c.classList.add("veil"));
+    await wait(900);                       // остальные уходят в темноту
+    if (run !== gen) return;
+    const r = card.getBoundingClientRect();
+    card.style.translate = `${document.documentElement.clientWidth / 2 - r.left - r.width / 2}px ${innerHeight * .47 - r.top - r.height / 2}px`;
+    await wait(1150);                      // выбранный подъезжает в центр
+    if (run !== gen) return;
+    send.classList.add("veil");
+    send.hidden = false;
+    send.offsetWidth;
+    send.classList.remove("veil");
+    await wait(900);                       // кнопка выходит из темноты
+    if (run !== gen) return;
+    send.classList.add("flash");
+    send.disabled = false;
+    busy = false;
+  }
+
+  async function release() {
+    busy = true;
+    send.disabled = true;
+    send.classList.remove("flash");
+    send.classList.add("veil");
+    await wait(700);
+    if (run !== gen) return;
+    send.hidden = true;
+    focused.style.translate = "";
+    await wait(1150);
+    if (run !== gen) return;
+    focused.classList.remove("on");
+    cards.forEach(c => c.classList.remove("veil"));
+    texts_.forEach(t => t.classList.remove("dim"));
+    back.classList.remove("float");
+    document.documentElement.style.overflow = "";
+    focused = chosen = null;
+    await wait(900);
+    busy = false;
+  }
+
   const cards = n.nominees.map(x => {
     const card = personCard(x.people);
+    card.dataset.id = x.id;
     if (chosen === x.id) card.classList.add("on");
     card.onclick = () => {
-      if (voted || finished) return;
-      chosen = x.id;
-      cards.forEach(c => c.classList.toggle("on", c === card));
-      $("send").disabled = false;
+      if (voted || finished || busy) return;
+      if (!focused) focus(card);
+      else if (focused === card) release();
     };
     return card;
   });
   $("people").replaceChildren(...cards);
-  $("send").disabled = true;
-  $("send").hidden = voted || finished;
-  $("send").onclick = async () => {
-    $("send").disabled = true;
+  send.disabled = true;
+  send.hidden = true;
+  back.onclick = e => {
+    if (!focused) return;
+    e.preventDefault();
+    if (!busy) release();
+  };
+  send.onclick = async () => {
+    send.disabled = true;
+    busy = true;
     const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: chosen });
     if (error) {
       $("msg").textContent = "Не получилось: " + error.message;
-      $("send").disabled = false;
+      $("msg").classList.remove("dim");
+      send.disabled = false;
+      busy = false;
       return;
     }
     votes[n.id] = chosen;
-    route();
+    if (run === gen) route();
   };
   window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+// при входе на сайт всегда открывается главный экран
+history.scrollRestoration = "manual";
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+window.scrollTo(0, 0);
+
+// картинка короля наклоняется: край под курсором уходит вглубь
+function tilt(img) {
+  img.classList.add("tilt");
+  img.onpointermove = e => {
+    const r = img.parentElement.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    img.style.transform = `perspective(700px) rotateX(${-y * 26}deg) rotateY(${x * 26}deg)`;
+  };
+  img.onpointerleave = img.onpointercancel = () => img.style.transform = "";
 }
 
 async function init() {
@@ -132,8 +220,10 @@ async function init() {
   }));
   if (king.image_url) {
     const img = picture(king.image_url);
-    img.style.maxWidth = "min(100%,360px)";
-    $("king").append(img);
+    const holder = el("div", "holder");
+    holder.append(img);
+    $("king").append(holder);
+    tilt(img);
   }
   $("king").append(el("p", "", king.body));
   addEventListener("hashchange", route);

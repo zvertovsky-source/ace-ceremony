@@ -114,7 +114,7 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 @keyframes gold{from{background-position:0 0}to{background-position:-200% 0}}
 /* главный экран: всё привязано к картинке фона */
 .hero{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;background:#000}
-.scene{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,100svh * 1671 / 941);aspect-ratio:1671/941;background:url(bg4.webp) 0 0/100% 100%}
+.scene{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,100svh * 1671 / 941);aspect-ratio:1671/941;background:url(bg5.webp) 0 0/100% 100%}
 .scene::after{content:"";position:absolute;inset:80% 0 0;background:linear-gradient(transparent,#000);pointer-events:none}
 .scene .logo,.scene .vote{position:absolute;left:50%;translate:-50% -50%;z-index:1}
 .scene .logo{top:39%;width:42.3%}
@@ -123,7 +123,7 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 @keyframes spark{0%,86%,100%{opacity:0;transform:scale(.2) rotate(0)}93%{opacity:.8;transform:scale(1) rotate(45deg)}}
 @media (max-width:700px){
 .hero{padding:0;min-height:560px}
-.scene{width:max(100%,100svh * 900 / 1900);aspect-ratio:900/1900;background-image:url(bg4-mobile.webp)}
+.scene{width:max(100%,100svh * 900 / 1900);aspect-ratio:900/1900;background-image:url(bg5-mobile.webp)}
 .scene .logo{top:32%;width:108%}
 .scene .vote{left:50.6%;top:61.5%;width:45%}
 .spark{left:var(--mx);top:var(--my);width:12px;height:12px;margin:-6px}
@@ -137,3 +137,19 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 #status.toast:not(:empty){position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:10;width:max-content;max-width:92vw;padding:12px 22px;border-radius:12px;background:#1c1009;border:1px solid var(--orange);box-shadow:0 8px 24px #000}
 .stat{display:block;max-width:480px;margin:0 auto 6px}
 .stat i{display:block;height:8px;border-radius:4px;background:var(--orange)}
+/* текст и картинка короля */
+#king p{font:1.9rem Forum,serif;text-transform:uppercase;letter-spacing:.05em}
+.holder{width:min(100%,360px);margin:0 auto 20px}
+.tilt{display:block;width:100%;transition:transform .25s ease-out;touch-action:pan-y}
+/* выбор участника: тьма, переезд в центр, кнопка из тьмы */
+@property --r{syntax:"<percentage>";inherits:false;initial-value:220%}
+#people .person,#send{-webkit-mask-image:radial-gradient(closest-side,#000 calc(var(--r) - 40%),transparent var(--r));mask-image:radial-gradient(closest-side,#000 calc(var(--r) - 40%),transparent var(--r))}
+#people .person{transition:--r .9s ease-in-out,translate 1.1s cubic-bezier(.45,0,.2,1),transform .2s}
+#people .person.veil{--r:0%;pointer-events:none}
+#send{position:fixed;left:50%;bottom:4vh;translate:-50% 0;margin:0;z-index:5;transition:--r .8s ease-in-out,transform .25s}
+#send.veil{--r:0%}
+#send:disabled{opacity:1}
+#send.flash::after{animation:shine .7s ease-out}
+#title,#desc,#msg{transition:opacity .8s}
+.dim{opacity:0}
+.back.float{position:fixed;top:64px;left:16px;z-index:6}
