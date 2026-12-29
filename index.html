@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -43,7 +43,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20"></script>
+<script src="common.js?v=21"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -55,7 +55,7 @@ function showInfo() {
   $("infoText").textContent = texts[hash.slice(1)] || "";
   const people = new Map();
   if (hash === "#members") list.forEach(n => n.nominees.forEach(x => people.set(x.person_id, x.people)));
-  $("members").replaceChildren(...[...people.entries()].sort((a, b) => byPosition(a[1], b[1]) || a[0] - b[0]).map(e => e[1]).map(p => {
+  $("members").replaceChildren(...[...people.entries()].filter(e => e[1].in_members !== false).sort((a, b) => byPosition(a[1], b[1]) || a[0] - b[0]).map(e => e[1]).map(p => {
     const card = personCard(p);
     card.classList.add("static");
     return card;

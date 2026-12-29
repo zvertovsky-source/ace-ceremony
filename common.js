@@ -32,7 +32,7 @@ async function q(request) {
   return data;
 }
 const getNominations = () => q(db.from("nominations")
-  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url,position))").order("position").order("id"))
+  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url,position,in_members))").order("position").order("id"))
   .then(list => {
     list.forEach(n => n.nominees.sort((a, b) => byPosition(a.people, b.people) || a.person_id - b.person_id));
     return list;

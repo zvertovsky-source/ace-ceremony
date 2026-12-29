@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <main>
@@ -63,7 +63,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=20"></script>
+<script src="common.js?v=21"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -125,7 +125,14 @@ async function load(queued) {
       await q(db.from("people").update(change).eq("id", p.id));
     }));
     box.className = "desc";
-    box.append(el("summary", "", p.name + (p.nick ? ` (${p.nick})` : "")), name, nick,
+    box.open = openPerson === p.id;
+    box.ontoggle = () => { if (box.open) openPerson = p.id; else if (openPerson === p.id) openPerson = null; };
+    const shown = el("label", "row"), toggle = el("input", "switch");
+    toggle.type = "checkbox";
+    toggle.checked = p.in_members;
+    toggle.onchange = () => run(() => q(db.from("people").update({ in_members: toggle.checked }).eq("id", p.id)));
+    shown.append(toggle, el("span", "", "Показывать во вкладке «Участники»"));
+    box.append(el("summary", "", p.name + (p.nick ? ` (${p.nick})` : "") + (p.in_members ? "" : " · скрыт")), shown, name, nick,
       el("p", "", "Новое фото:"), file, save, " ", remover("people", p.id, p.name));
     return sortable(box, p.id, "people", "people");
   }));
@@ -146,7 +153,7 @@ async function load(queued) {
     box.open = openId === n.id;
     box.ontoggle = () => { if (box.open) openId = n.id; else if (openId === n.id) openId = null; };
     const all = button("Добавить всех", () => run(async () => {
-      const rows = people.filter(p => !n.nominees.some(x => x.person_id === p.id))
+      const rows = people.filter(p => p.in_members && !n.nominees.some(x => x.person_id === p.id))
         .map(p => ({ nomination_id: n.id, person_id: p.id }));
       if (rows.length) await q(db.from("nominees").insert(rows));
     }));
@@ -172,6 +179,7 @@ async function load(queued) {
   await showVoting(noms);
 }
 let openId = null;
+let openPerson = null;
 // всплывающая пометка внизу экрана; успешные гаснут через 4 секунды
 let hideTimer;
 new MutationObserver(() => {
