@@ -4,18 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <main>
   <h2>Админка ACE</h2>
   <p class="center" id="status" role="status">Подключение…</p>
   <div id="panel" hidden>
+    <p class="center">
+      <button class="btn tabbtn" type="button" data-tab="setup">Настройки</button>
+      <button class="btn tabbtn" type="button" data-tab="votes">Голоса</button>
+    </p>
+    <div id="votesTab" hidden>
+      <h2>Голосование</h2>
+      <p class="center" id="voteState"></p>
+      <p class="center">
+        <button class="btn" id="toggle" type="button"></button>
+        <button class="btn" id="resetAll" type="button">Обнулить все голоса</button>
+      </p>
+      <p class="center" id="updated"></p>
+      <div id="stats"></div>
+    </div>
+    <div id="setupTab">
     <p class="center desc"><button class="btn" id="optimize" type="button">Сжать загруженные картинки</button></p>
-    <h2>Голосование</h2>
-    <p class="center" id="voteState"></p>
-    <p class="center"><button class="btn" id="toggle" type="button"></button></p>
-    <div id="stats"></div>
     <h2>Вкладки</h2>
     <form id="about"><textarea name="body" rows="6" placeholder="О премии"></textarea><button class="btn">Сохранить «О премии»</button></form>
     <form id="rules"><textarea name="body" rows="6" placeholder="Правила"></textarea><button class="btn">Сохранить «Правила»</button></form>
@@ -47,11 +58,12 @@
       <img id="kingPreview" alt="" width="200" hidden><label>Изображение ACE KING<input name="file" type="file" accept="image/*"></label>
       <button class="btn">Сохранить</button>
     </form>
+    </div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=18"></script>
+<script src="common.js?v=20"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -208,13 +220,39 @@ function saveOrder(listId, table) {
     alert(e.message);
   });
 }
+const resetVotes = n => confirm(`Удалить голоса ${n ? `в номинации «${n.title}»` : "ВО ВСЕХ номинациях"}? Вернуть их будет нельзя.`) &&
+  run(() => q(db.rpc("reset_votes", { nomination: n ? n.id : null })));
+$("resetAll").onclick = () => resetVotes();
+
+function openTab(name) {
+  $("votesTab").hidden = name !== "votes";
+  $("setupTab").hidden = name === "votes";
+  document.querySelectorAll(".tabbtn").forEach(b => b.classList.toggle("off", b.dataset.tab !== name));
+  history.replaceState(null, "", "#" + name);
+  if (name === "votes") refresh();
+}
+document.querySelectorAll(".tabbtn").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+
+// голоса перечитываются каждые 3 секунды, пока открыта вкладка «Голоса»
+let refreshing = false;
+async function refresh() {
+  if (refreshing || $("panel").hidden || $("votesTab").hidden || document.hidden) return;
+  refreshing = true;
+  try {
+    await showVoting(await getNominations());
+  } catch (e) {
+    $("updated").textContent = "Не удалось обновить: " + e.message;
+  }
+  refreshing = false;
+}
+setInterval(refresh, 3000);
+
 async function showVoting(noms) {
   const closed = await q(db.rpc("is_closed"));
   $("voteState").textContent = closed ? "Голосование закрыто" : "Голосование открыто";
   $("toggle").textContent = closed ? "Открыть голосование" : "Закрыть голосование";
   $("toggle").onclick = () => confirm(closed ? "Открыть голосование снова?" : "Закрыть голосование?") &&
     run(() => q(db.rpc("set_voting", { is_open: closed })));
-  if (!closed) return $("stats").replaceChildren();
   const results = await q(db.rpc("get_results"));
   const count = new Map(results.map(r => [r.nominee_id, r.total]));
   $("stats").replaceChildren(...noms.map(n => {
@@ -227,8 +265,10 @@ async function showVoting(noms) {
       bar.style.width = percent + "%";
       box.append(el("p", "", `${x.people.name}: ${percent}% (${votes})`), bar);
     });
+    box.append(button("Обнулить голоса номинации", () => resetVotes(n)));
     return box;
   }));
+  $("updated").textContent = "Обновлено в " + new Date().toLocaleTimeString("ru");
 }
 
 $("optimize").onclick = () => run(async () => {
@@ -295,6 +335,7 @@ async function init() {
   const sample = await q(db.from("people").select("photo_url").not("photo_url", "is", null).limit(1));
   $("vigPreview").append(picture(sample[0]?.photo_url));
   $("panel").hidden = false;
+  openTab(location.hash === "#votes" ? "votes" : "setup");
   $("status").textContent = "";
 }
 init().catch(e => $("status").textContent = "Ошибка: " + e.message);

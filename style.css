@@ -151,3 +151,15 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 #send:disabled{opacity:1}
 #send.flash::after{animation:shine .7s ease-out}
 html{scrollbar-gutter:stable}
+.tabbtn.off{background:#3a2a1e;color:var(--text)}
+/* на части телефонов анимация маски не срабатывает: гасим ещё и прозрачностью */
+#people .person{transition:--r .9s ease-in-out,opacity .9s ease-in-out,visibility 0s,translate 1.1s cubic-bezier(.45,0,.2,1),scale 1.1s cubic-bezier(.45,0,.2,1),transform .2s}
+#people .person.veil{opacity:0;visibility:hidden;transition:--r .9s ease-in-out,opacity .9s ease-in-out,visibility 0s .9s}
+#send{transition:--r .8s ease-in-out,opacity .7s ease-in-out,transform .25s}
+#send.veil{opacity:0}
+/* логотип TUZLINE с бликом */
+.tuz{position:relative;width:min(70vw,260px);margin:56px auto 0}
+.tuz img{display:block;width:100%}
+.tuz::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) no-repeat 100% 0/250% 100%;-webkit-mask:url(tuzline.webp) 0 0/100% 100%;mask:url(tuzline.webp) 0 0/100% 100%}
+.tuz:hover::after{animation:shine .7s ease-out}
+@media (hover:none){.tuz::after{animation:shinetouch 4s ease-out infinite}}
