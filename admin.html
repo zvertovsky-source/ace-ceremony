@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <main>
@@ -12,6 +12,10 @@
   <p class="center" id="status" role="status">Подключение…</p>
   <div id="panel" hidden>
     <p class="center desc"><button class="btn" id="optimize" type="button">Сжать загруженные картинки</button></p>
+    <h2>Голосование</h2>
+    <p class="center" id="voteState"></p>
+    <p class="center"><button class="btn" id="toggle" type="button"></button></p>
+    <div id="stats"></div>
     <h2>Вкладки</h2>
     <form id="about"><textarea name="body" rows="6" placeholder="О премии"></textarea><button class="btn">Сохранить «О премии»</button></form>
     <form id="rules"><textarea name="body" rows="6" placeholder="Правила"></textarea><button class="btn">Сохранить «Правила»</button></form>
@@ -47,7 +51,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=14"></script>
+<script src="common.js?v=15"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -89,10 +93,10 @@ function remover(table, id, what) {
     run(() => q(db.from(table).delete().eq("id", id))));
 }
 
-async function load() {
-  await saving;
+async function load(queued) {
+  if (!queued) await saving;
   const [people, noms] = await Promise.all([
-    q(db.from("people").select("*").order("id")), getNominations()
+    q(db.from("people").select("*").order("position").order("id")), getNominations()
   ]);
   $("people").replaceChildren(...people.map(p => {
     const box = el("details"), name = el("input"), nick = el("input"), file = el("input");
@@ -111,8 +115,9 @@ async function load() {
     box.className = "desc";
     box.append(el("summary", "", p.name + (p.nick ? ` (${p.nick})` : "")), name, nick,
       el("p", "", "Новое фото:"), file, save, " ", remover("people", p.id, p.name));
-    return box;
+    return sortable(box, p.id, "people", "people");
   }));
+  arrows("people");
   $("noms").replaceChildren(...noms.map((n, i) => {
     const box = el("details"), head = el("summary", "name", n.title);
     const desc = el("textarea");
@@ -149,19 +154,10 @@ async function load() {
       box.append(row);
     });
     box.append(remover("nominations", n.id, n.title));
-    const line = el("div", "row order");
-    line.dataset.id = n.id;
-    const move = step => {
-      const other = step < 0 ? line.previousElementSibling : line.nextElementSibling;
-      if (!other) return;
-      step < 0 ? other.before(line) : other.after(line);
-      arrows();
-      saveOrder();
-    };
-    line.append(box, button("↑", () => move(-1)), button("↓", () => move(1)));
-    return line;
+    return sortable(box, n.id, "noms", "nominations");
   }));
-  arrows();
+  arrows("noms");
+  await showVoting(noms);
 }
 let openId = null;
 // всплывающая пометка внизу экрана; успешные гаснут через 4 секунды
@@ -175,27 +171,64 @@ new MutationObserver(() => {
 }).observe($("status"), { childList: true });
 let saving = Promise.resolve();
 
-function arrows() {
-  const lines = [...$("noms").children];
+function arrows(id) {
+  const lines = [...$(id).children];
   lines.forEach((line, i) => {
     const [up, down] = line.querySelectorAll(":scope > button");
     up.disabled = i === 0;
     down.disabled = i === lines.length - 1;
   });
 }
-// строки уже переставлены на экране, здесь только сохраняем порядок в базе
-function saveOrder() {
-  const ids = [...$("noms").children].map(line => Number(line.dataset.id));
+// оборачивает блок в строку со стрелками; порядок сохраняется в фоне
+function sortable(box, rowId, listId, table) {
+  const line = el("div", "row order");
+  line.dataset.id = rowId;
+  const move = step => {
+    const other = step < 0 ? line.previousElementSibling : line.nextElementSibling;
+    if (!other) return;
+    step < 0 ? other.before(line) : other.after(line);
+    arrows(listId);
+    saveOrder(listId, table);
+  };
+  line.append(box, button("↑", () => move(-1)), button("↓", () => move(1)));
+  return line;
+}
+function saveOrder(listId, table) {
+  const ids = [...$(listId).children].map(line => Number(line.dataset.id));
   $("status").textContent = "Сохраняю порядок…";
   saving = saving.then(async () => {
     const rows = await Promise.all(ids.map((id, position) =>
-      q(db.from("nominations").update({ position }).eq("id", id).select("id"))));
+      q(db.from(table).update({ position }).eq("id", id).select("id"))));
     if (rows.some(r => !r.length)) throw new Error("нет прав на изменение");
     $("status").textContent = "✓ Порядок сохранён";
+    // в номинациях участники стоят в том же порядке
+    if (table === "people") await load(true);
   }).catch(e => {
     $("status").textContent = "Ошибка: " + e.message;
     alert(e.message);
   });
+}
+async function showVoting(noms) {
+  const closed = await q(db.rpc("is_closed"));
+  $("voteState").textContent = closed ? "Голосование закрыто" : "Голосование открыто";
+  $("toggle").textContent = closed ? "Открыть голосование" : "Закрыть голосование";
+  $("toggle").onclick = () => confirm(closed ? "Открыть голосование снова?" : "Закрыть голосование?") &&
+    run(() => q(db.rpc("set_voting", { is_open: closed })));
+  if (!closed) return $("stats").replaceChildren();
+  const results = await q(db.rpc("get_results"));
+  const count = new Map(results.map(r => [r.nominee_id, r.total]));
+  $("stats").replaceChildren(...noms.map(n => {
+    const total = n.nominees.reduce((sum, x) => sum + (count.get(x.id) || 0), 0);
+    const box = el("div", "stat");
+    box.append(el("h3", "", n.title), el("p", "", "Всего голосов: " + total));
+    [...n.nominees].sort((a, b) => (count.get(b.id) || 0) - (count.get(a.id) || 0)).forEach(x => {
+      const votes = count.get(x.id) || 0, percent = total ? Math.round(votes / total * 100) : 0;
+      const bar = el("i");
+      bar.style.width = percent + "%";
+      box.append(el("p", "", `${x.people.name}: ${percent}% (${votes})`), bar);
+    });
+    return box;
+  }));
 }
 
 $("optimize").onclick = () => run(async () => {

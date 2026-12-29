@@ -32,7 +32,12 @@ async function q(request) {
   return data;
 }
 const getNominations = () => q(db.from("nominations")
-  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url))").order("position").order("id"));
+  .select("id,title,description,image_url,nominees(id,person_id,people(name,nick,photo_url,position))").order("position").order("id"))
+  .then(list => {
+    list.forEach(n => n.nominees.sort((a, b) => byPosition(a.people, b.people) || a.person_id - b.person_id));
+    return list;
+  });
+const byPosition = (a, b) => (a.position ?? 1e9) - (b.position ?? 1e9);
 function setVignette(value) {
   document.documentElement.style.setProperty("--vig", value / 100);
 }
