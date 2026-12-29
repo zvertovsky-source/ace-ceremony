@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600&family=Forum&display=swap">
+<link rel="preload" as="image" href="bg5.webp" media="(min-width:701px)">
+<link rel="preload" as="image" href="bg5-mobile.webp" media="(max-width:700px)">
+<link rel="preload" as="image" href="ace5-a.webp">
+<link rel="preload" as="image" href="ace5-c.webp">
+<link rel="preload" as="image" href="ace5-e.webp">
+<link rel="preload" as="image" href="btn-vote2.webp">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -43,7 +51,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=21"></script>
+<script src="common.js?v=22"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -193,21 +201,7 @@ function tilt(img) {
   img.onpointerleave = img.onpointercancel = () => img.style.transform = "";
 }
 
-async function init() {
-  if (!db) throw new Error("заполни config.js");
-  await signIn();
-  const [noms, mine, king] = await Promise.all([
-    getNominations(),
-    q(db.from("votes").select("nomination_id,nominee_id")),
-    q(db.from("king").select("body,image_url").single())
-  ]);
-  list = noms;
-  const pages = await q(db.from("pages").select("id,body")).catch(() => []);
-  pages.forEach(p => texts[p.id] = p.body);
-  if (texts.vignette) setVignette(texts.vignette);
-  mine.forEach(v => votes[v.nomination_id] = v.nominee_id);
-  finished = await q(db.rpc("is_closed")).catch(() => false);
-  $("status").textContent = "";
+function drawGrid() {
   $("grid").replaceChildren(...list.map(n => {
     const a = el("a", "card");
     a.href = "#n" + n.id;
@@ -216,6 +210,30 @@ async function init() {
     a.append(frame, el("h3", "", n.title));
     return a;
   }));
+}
+
+async function init() {
+  if (!db) throw new Error("заполни config.js");
+  try {
+    list = JSON.parse(localStorage.getItem("noms")) || [];
+    if (list.length) { drawGrid(); $("status").textContent = ""; }
+  } catch {}
+  await signIn();
+  const pagesRequest = q(db.from("pages").select("id,body")).catch(() => []);
+  const [noms, mine, king] = await Promise.all([
+    getNominations(),
+    q(db.from("votes").select("nomination_id,nominee_id")),
+    q(db.from("king").select("body,image_url").single())
+  ]);
+  list = noms;
+  const pages = await pagesRequest;
+  try { localStorage.setItem("noms", JSON.stringify(noms)); } catch {}
+  pages.forEach(p => texts[p.id] = p.body);
+  if (texts.vignette) setVignette(texts.vignette);
+  mine.forEach(v => votes[v.nomination_id] = v.nominee_id);
+  finished = await q(db.rpc("is_closed")).catch(() => false);
+  $("status").textContent = "";
+  drawGrid();
   if (king.image_url) {
     const img = picture(king.image_url);
     const holder = el("div", "holder");

@@ -9,7 +9,7 @@ function el(tag, cls, text) {
 }
 function picture(url) {
   const e = el(url ? "img" : "div", url ? "" : "ph");
-  if (url) { e.src = url; e.alt = ""; }
+  if (url) { e.loading = "lazy"; e.decoding = "async"; e.src = url; e.alt = ""; }
   return e;
 }
 function personCard(p) {

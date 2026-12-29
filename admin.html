@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Админка ACE</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600&family=Forum&display=swap">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <main>
@@ -63,7 +65,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=21"></script>
+<script src="common.js?v=22"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -81,12 +83,12 @@ async function run(action) {
 // уменьшает картинку до 700 px перед загрузкой
 async function shrink(file) {
   const img = await createImageBitmap(file);
-  const k = Math.min(1, 700 / Math.max(img.width, img.height));
+  const k = Math.min(1, 600 / Math.max(img.width, img.height));
   const c = el("canvas");
   c.width = Math.round(img.width * k);
   c.height = Math.round(img.height * k);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return new Promise(done => c.toBlob(done, "image/webp", 0.82));
+  return new Promise(done => c.toBlob(done, "image/webp", 0.76));
 }
 async function upload(file) {
   const small = await shrink(file);
@@ -286,7 +288,7 @@ $("optimize").onclick = () => run(async () => {
       const response = await fetch(row[column]);
       if (!response.ok) continue;
       const old = await response.blob();
-      if (old.size < 150000) continue;
+      if (old.size < 70000) continue;
       await q(db.from(table).update({ [column]: await upload(old) }).eq("id", row.id));
     }
   }
