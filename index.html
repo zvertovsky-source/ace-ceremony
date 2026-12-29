@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
 <div id="home">
   <header class="hero">
     <div class="scene">
-    <h1 class="logo" aria-label="ACE"><span><img src="ace3-a.webp" alt=""></span><span><img src="ace3-c.webp" alt=""></span><span><img src="ace3-e.webp" alt=""></span></h1>
+    <h1 class="logo" aria-label="ACE"><span><img src="ace4-a.webp" alt=""></span><span><img src="ace4-c.webp" alt=""></span><span><img src="ace4-e.webp" alt=""></span></h1>
     <a class="imgbtn vote" href="#nominations"><img src="btn-vote2.webp" alt="Голосовать"></a>
     <i class="spark" style="--x:1.8%;--y:23.2%;--mx:3.3%;--my:62.3%;--d:0.0s"></i><i class="spark" style="--x:73.7%;--y:45.2%;--mx:90.0%;--my:48.8%;--d:0.9s"></i><i class="spark" style="--x:15.3%;--y:59.7%;--mx:28.0%;--my:80.2%;--d:1.8s"></i><i class="spark" style="--x:95.8%;--y:18.3%;--mx:92.9%;--my:59.9%;--d:2.7s"></i><i class="spark" style="--x:25.0%;--y:40.4%;--mx:6.9%;--my:46.6%;--d:3.6s"></i><i class="spark" style="--x:89.2%;--y:73.5%;--mx:80.2%;--my:86.9%;--d:4.5s"></i><i class="spark" style="--x:32.7%;--y:73.5%;--mx:20.1%;--my:61.7%;--d:5.4s"></i><i class="spark" style="--x:29.3%;--y:46.8%;--mx:14.3%;--my:49.5%;--d:6.3s"></i><i class="spark" style="--x:68.2%;--y:74.4%;--mx:80.6%;--my:62.1%;--d:7.2s"></i>
     </div>
@@ -42,7 +42,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=13"></script>
+<script src="common.js?v=14"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, counts = {}, texts = {};
@@ -56,7 +56,7 @@ function showInfo() {
   if (hash === "#members") list.forEach(n => n.nominees.forEach(x => people.set(x.person_id, x.people)));
   $("members").replaceChildren(...[...people.values()].map(p => {
     const card = personCard(p);
-    card.className = "card static";
+    card.classList.add("static");
     return card;
   }));
   window.scrollTo({ top: 0, behavior: "instant" });
