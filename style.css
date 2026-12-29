@@ -6,7 +6,6 @@ html{scroll-behavior:smooth}
 body{background:#000;color:var(--text);font:18px/1.5 'Fira Sans Condensed',sans-serif}
 h1,h2,h3,.name{font-family:Forum,serif;font-weight:400;letter-spacing:.03em;text-transform:uppercase}
 h2{font-size:clamp(2rem,6vw,3.2rem);text-align:center;margin-bottom:28px}
-.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px;background:linear-gradient(transparent 85%,#000),url(bg.webp) center/cover no-repeat}
 .logo{display:grid;width:min(94vw,700px)}
 @keyframes float{from{transform:translate3d(0,-9px,0) rotate(.02deg)}to{transform:translate3d(0,9px,0) rotate(.02deg)}}
 section,main{max-width:1000px;margin:auto;padding:60px 20px}
@@ -50,7 +49,7 @@ main{padding-top:80px}
 .btn{overflow:hidden}
 a.imgbtn:hover,.imgbtn:hover:enabled{transform:scale(1.04)}
 .imgbtn::after,.btn::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,248,220,.8) 50%,transparent 60%) no-repeat 100% 0/250% 100%}
-.vote::after{-webkit-mask:url(btn-vote.webp) 0 0/100% 100%;mask:url(btn-vote.webp) 0 0/100% 100%}
+.vote::after{-webkit-mask:url(btn-vote2.webp) 0 0/100% 100%;mask:url(btn-vote2.webp) 0 0/100% 100%}
 .back::after{-webkit-mask:url(btn-back.webp) 0 0/100% 100%;mask:url(btn-back.webp) 0 0/100% 100%}
 #send::after{-webkit-mask:url(btn-send.webp) 0 0/100% 100%;mask:url(btn-send.webp) 0 0/100% 100%}
 a.imgbtn:hover::after,.imgbtn:hover:enabled::after,.btn:hover:enabled::after{animation:shine .6s ease-out}
@@ -86,14 +85,9 @@ nav a:hover::after{transform:scaleX(1)}
 #king p{font:1.7rem Forum,serif;letter-spacing:.03em}
 @media (prefers-reduced-motion:reduce){.logo span,.logo span::after{animation:none}}
 /* выбранный участник: квадрат крутится и не гаснет */
-.person.on .frame::after{opacity:1;background:conic-gradient(from var(--a),#fff3d0,#e89a12 25deg,#a86400 90deg,#e89a12 155deg,#fff3d0,#e89a12 205deg,#a86400 270deg,#e89a12 335deg,#fff3d0);animation:turn 3s linear infinite}
-@keyframes turn{from{--a:315deg}to{--a:675deg}}
 /* золотые ники с бликом */
-.person .nick{background:linear-gradient(100deg,#b9800f 30%,#ffd45a 43%,#fff6cf 50%,#ffd45a 57%,#b9800f 70%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gold 3.5s linear infinite}
-@keyframes gold{0%{background-position:100% 0}70%,100%{background-position:0 0}}
 /* телефон */
 @media (max-width:700px){
-.hero{background:linear-gradient(transparent 90%,#000),url(bg-mobile.webp) center bottom/cover no-repeat;gap:36px;padding:70px 14px 20px}
 nav{gap:6px 18px;padding:14px 8px}
 nav a{font-size:1.05rem}
 .logo{width:96vw}
@@ -112,3 +106,26 @@ a.card .frame::after{animation:ringtouch 6s ease-in-out infinite}
 @keyframes shinetouch{0%,70%{background-position:100% 0}88%,100%{background-position:0 0}}
 @keyframes ringtouch{0%,70%{--a:315deg;opacity:0}74%,94%{opacity:1}100%{--a:495deg;opacity:0}}
 @media (prefers-reduced-motion:reduce){.person .nick,.frame::after,.imgbtn::after{animation:none!important}}
+/* обводка выбранного: два огонька бегут по квадрату */
+.person.on .frame::after{opacity:1;animation:turn 3s linear infinite}
+@keyframes turn{from{--a:315deg}to{--a:675deg}}
+/* ник всегда золотой и переливается без пауз */
+.person .nick{background:linear-gradient(90deg,#f2b52c,#ffdc6e,#fff6cf,#ffdc6e,#f2b52c) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gold 3s linear infinite}
+@keyframes gold{from{background-position:0 0}to{background-position:-200% 0}}
+/* главный экран: всё привязано к картинке фона */
+.hero{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;background:#000}
+.scene{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,100svh * 1672 / 941);aspect-ratio:1672/941;background:url(bg2.webp) 0 0/100% 100%}
+.scene::after{content:"";position:absolute;inset:80% 0 0;background:linear-gradient(transparent,#000);pointer-events:none}
+.scene .logo,.scene .vote{position:absolute;left:50%;translate:-50% -50%;z-index:1}
+.scene .logo{top:41%;width:38%}
+.scene .vote{top:73.3%;width:23.6%}
+.spark{position:absolute;left:var(--x);top:var(--y);width:16px;height:16px;margin:-8px;z-index:1;pointer-events:none;background:#ffe9c4;clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);opacity:0;animation:spark 8s var(--d) ease-in-out infinite}
+@keyframes spark{0%,86%,100%{opacity:0;transform:scale(.2) rotate(0)}93%{opacity:.8;transform:scale(1) rotate(45deg)}}
+@media (max-width:700px){
+.hero{padding:0;min-height:560px}
+.scene{width:max(100%,100svh * 900 / 1900);aspect-ratio:900/1900;background-image:url(bg2-mobile.webp)}
+.scene .logo{top:32%;width:96%}
+.scene .vote{top:60.6%;width:47%}
+.spark{left:var(--mx);top:var(--my);width:12px;height:12px;margin:-6px}
+}
+@media (prefers-reduced-motion:reduce){.spark,.person .nick{animation:none!important}}
