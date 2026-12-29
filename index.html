@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACE</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
 <div id="home">
   <header class="hero">
-    <h1 class="logo" aria-label="ACE"><span><img src="ace-a.webp" alt=""></span><span><img src="ace-c.webp" alt=""></span><span><img src="ace-e.webp" alt=""></span></h1>
+    <h1 class="logo" aria-label="ACE"><span><img src="ace2-a.webp" alt=""><img class="glow" src="glow-a.webp" alt=""></span><span><img src="ace2-c.webp" alt=""><img class="glow" src="glow-c.webp" alt=""></span><span><img src="ace2-e.webp" alt=""><img class="glow" src="glow-e.webp" alt=""></span></h1>
     <a class="imgbtn vote" href="#nominations"><img src="btn-vote.webp" alt="Голосовать"></a>
   </header>
   <section id="nominations">
@@ -39,7 +39,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=8"></script>
+<script src="common.js?v=9"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, counts = {}, texts = {};
@@ -59,35 +59,6 @@ function showInfo() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-async function focusOn(card, cards) {
-  const from = card.getBoundingClientRect();
-  const others = cards.filter(c => c !== card);
-  const moves = others.map(c => {
-    const r = c.getBoundingClientRect();
-    const side = r.left < from.left || (r.left === from.left && r.top < from.top) ? -1 : 1;
-    c.dataset.side = side;
-    return c.animate([{ transform: "none", opacity: 1 },
-      { transform: `translateX(${side * innerWidth}px)`, opacity: 0 }],
-      { duration: 700, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
-  });
-  await Promise.all(moves.map(m => m.finished));
-  others.forEach(c => c.hidden = true);
-  moves.forEach(m => m.cancel());
-  card.classList.add("solo");
-  const to = card.getBoundingClientRect();
-  card.animate([{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px)` }, { transform: "none" }],
-    { duration: 500, easing: "ease-in-out" });
-}
-function showAll(cards) {
-  cards.forEach(c => {
-    c.classList.remove("solo");
-    if (!c.hidden) return;
-    c.hidden = false;
-    c.animate([{ transform: `translateX(${c.dataset.side * innerWidth}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
-      { duration: 600, easing: "ease-out" });
-  });
-}
-
 function route() {
   const n = list.find(x => location.hash === "#n" + x.id);
   const tab = tabs[location.hash];
@@ -105,37 +76,24 @@ function route() {
   $("msg").textContent = finished ? "Голосование завершено" : votes[n.id] ? "Твой голос принят" : "";
   const locked = finished || !!votes[n.id];
   const voted = !!votes[n.id];
-  let busy = false;
   const cards = n.nominees.map(x => {
     const card = personCard(x.people);
+    const frame = el("span", "frame");
+    card.firstChild.before(frame);
+    frame.append(frame.nextSibling);
+    if (chosen === x.id) card.classList.add("on");
     if (finished) card.append(el("span", "", "Голосов: " + (counts[x.id] || 0)));
-    if (voted) {
-      card.hidden = votes[n.id] !== x.id;
-      card.classList.add("solo");
-    }
-    card.onclick = async () => {
-      if (busy || voted || finished || chosen) return;
-      busy = true;
+    card.onclick = () => {
+      if (voted || finished) return;
       chosen = x.id;
-      await focusOn(card, cards);
-      $("send").hidden = false;
+      cards.forEach(c => c.classList.toggle("on", c === card));
       $("send").disabled = false;
-      busy = false;
     };
     return card;
   });
   $("people").replaceChildren(...cards);
   $("send").disabled = true;
-  $("send").hidden = true;
-  // «Назад»: сначала возвращает всех участников, потом ведёт на главную
-  $("page").querySelector(".back").onclick = e => {
-    if (busy) return e.preventDefault();
-    if (voted || !chosen) return;
-    e.preventDefault();
-    chosen = null;
-    $("send").hidden = true;
-    showAll(cards);
-  };
+  $("send").hidden = voted || finished;
   $("send").onclick = async () => {
     $("send").disabled = true;
     const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: chosen });

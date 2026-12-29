@@ -7,7 +7,7 @@ body{background:#000;color:var(--text);font:18px/1.5 'Fira Sans Condensed',sans-
 h1,h2,h3,.name{font-family:Forum,serif;font-weight:400;letter-spacing:.03em;text-transform:uppercase}
 h2{font-size:clamp(2rem,6vw,3.2rem);text-align:center;margin-bottom:28px}
 .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px;padding:20px;background:linear-gradient(transparent 85%,#000),url(bg.webp) center/cover no-repeat}
-.logo{display:grid;width:min(90vw,650px)}
+.logo{display:grid;width:min(94vw,700px)}
 @keyframes float{from{transform:translate3d(0,-9px,0) rotate(.02deg)}to{transform:translate3d(0,9px,0) rotate(.02deg)}}
 section,main{max-width:1000px;margin:auto;padding:60px 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,280px));justify-content:center;gap:34px}
@@ -59,7 +59,7 @@ a.imgbtn:hover::after,.imgbtn:hover:enabled::after,.btn:hover:enabled::after{ani
 /* ACE: парение, блик, багровое свечение */
 .hero{overflow:hidden}
 .logo{position:relative;isolation:isolate}
-.logo::before{content:"";position:absolute;inset:-45% -15%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(190,10,30,.6),rgba(120,0,20,.3) 55%,transparent);animation:pulse 8s ease-in-out infinite alternate}
+.logo::before{content:"";position:absolute;inset:-18% 0;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(227,66,52,.5),rgba(227,66,52,.2) 55%,transparent);animation:pulse 8s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.9}to{opacity:1}}
 .logo span{grid-area:1/1;position:relative;will-change:transform;animation:float 5s cubic-bezier(.45,0,.55,1) infinite alternate}
 .logo span:nth-child(2){animation-delay:-6.7s}
@@ -67,9 +67,9 @@ a.imgbtn:hover::after,.imgbtn:hover:enabled::after,.btn:hover:enabled::after{ani
 .logo img{display:block;width:100%}
 .logo span::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,248,220,.75) 50%,transparent 60%) no-repeat 100% 0/250% 100%;animation:sweep 7s ease-in-out infinite}
 @keyframes sweep{0%,55%{background-position:100% 0}90%,100%{background-position:0 0}}
-.logo span:nth-child(1)::after{-webkit-mask:url(ace-a.webp) 0 0/100% 100%;mask:url(ace-a.webp) 0 0/100% 100%}
-.logo span:nth-child(2)::after{-webkit-mask:url(ace-c.webp) 0 0/100% 100%;mask:url(ace-c.webp) 0 0/100% 100%}
-.logo span:nth-child(3)::after{-webkit-mask:url(ace-e.webp) 0 0/100% 100%;mask:url(ace-e.webp) 0 0/100% 100%}
+.logo span:nth-child(1)::after{-webkit-mask:url(ace2-a.webp) 0 0/100% 100%;mask:url(ace2-a.webp) 0 0/100% 100%}
+.logo span:nth-child(2)::after{-webkit-mask:url(ace2-c.webp) 0 0/100% 100%;mask:url(ace2-c.webp) 0 0/100% 100%}
+.logo span:nth-child(3)::after{-webkit-mask:url(ace2-e.webp) 0 0/100% 100%;mask:url(ace2-e.webp) 0 0/100% 100%}
 /* выбор участника */
 body{overflow-x:hidden}
 #people,#members{gap:44px 40px}
@@ -87,3 +87,8 @@ nav a::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;
 nav a:hover::after{transform:scaleX(1)}
 #king p{font:1.7rem Forum,serif;letter-spacing:.03em}
 @media (prefers-reduced-motion:reduce){.logo span,.logo span::after{animation:none}}
+/* контурное свечение букв */
+.logo img.glow{position:absolute;inset:0;animation:glow 4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:0}to{opacity:1}}
+/* выбранный участник: золотой квадрат по кругу */
+.person.on .frame::after{animation:ring 2.8s ease-in-out infinite}
