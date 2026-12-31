@@ -163,6 +163,11 @@ html{scrollbar-gutter:stable}
 .tuz:hover::after{animation:shine .7s ease-out}
 @media (hover:none){.tuz::after{animation:shinetouch 4s ease-out infinite}}
 select{display:block;width:100%;margin-bottom:12px;padding:12px;border-radius:10px;border:1px solid #ff7a0055;background:#140c06;color:var(--text);font:inherit}
-#finalists.grid{grid-template-columns:repeat(2,minmax(0,280px));margin-top:24px}
+#finalists.grid{grid-template-columns:repeat(2,minmax(0,340px));gap:36px;margin-top:24px}
 #kingSend{width:min(80vw,340px);margin:36px auto 14px}
 #kingSend::after{-webkit-mask:url(btn-send.webp) 0 0/100% 100%;mask:url(btn-send.webp) 0 0/100% 100%}
+/* карточки финала 3:4; огоньки выбора идут по краю всей картинки */
+.king-card .frame{margin:0}
+.king-card .frame img,.king-card .frame .ph{aspect-ratio:1086/1448;object-fit:contain}
+.king-card .frame::before{display:none}
+@media (max-width:700px){#finalists.grid{gap:14px}}

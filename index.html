@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="ace5-c.webp">
 <link rel="preload" as="image" href="ace5-e.webp">
 <link rel="preload" as="image" href="btn-vote2.webp">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -54,7 +54,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=24"></script>
+<script src="common.js?v=25"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -223,7 +223,12 @@ function drawFinal() {
   const voted = !!votes[n.id];
   let pick = votes[n.id] || null;
   const cards = n.nominees.map(x => {
-    const card = personCard(x.people);
+    // карточка финалиста: только готовая картинка, имя уже нарисовано на ней
+    const card = el("button", "card person king-card"), frame = el("span", "frame");
+    const photo = picture(x.people.photo_url);
+    photo.alt = x.people.name;
+    frame.append(photo);
+    card.append(frame);
     if (pick === x.id) card.classList.add("on");
     card.onclick = () => {
       if (voted || finished) return;
