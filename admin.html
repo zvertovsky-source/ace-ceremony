@@ -6,7 +6,7 @@
 <title>Админка ACE</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600&family=Forum&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <main>
@@ -25,6 +25,7 @@
         <button class="btn" id="resetAll" type="button">Обнулить все голоса</button>
       </p>
       <p class="center" id="updated"></p>
+      <div id="wins" class="stat"></div>
       <div id="stats"></div>
     </div>
     <div id="setupTab">
@@ -37,6 +38,12 @@
       <span class="person" style="display:block;max-width:240px;margin:0 auto 12px"><span class="frame" id="vigPreview"></span></span>
       <input name="body" type="range" min="0" max="100" value="45">
       <button class="btn">Сохранить виньетку</button>
+    </form>
+    <h2>Финал ACE KING</h2>
+    <form id="finalists">
+      <select id="first" required></select>
+      <select id="second" required></select>
+      <button class="btn">Сохранить финалистов</button>
     </form>
     <h2>Люди</h2>
     <form id="addPerson">
@@ -65,7 +72,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=22"></script>
+<script src="common.js?v=24"></script>
 <script>
 async function run(action) {
   $("status").textContent = "Сохраняю…";
@@ -139,7 +146,13 @@ async function load(queued) {
     return sortable(box, p.id, "people", "people");
   }));
   arrows("people");
-  $("noms").replaceChildren(...noms.map((n, i) => {
+  const final = noms.find(n => n.is_king);
+  const picked = final ? final.nominees.map(x => x.person_id) : [];
+  [$("first"), $("second")].forEach((select, i) => {
+    select.replaceChildren(new Option(`Финалист ${i + 1}`, ""), ...people.map(p => new Option(p.name, p.id)));
+    select.value = picked[i] ?? "";
+  });
+  $("noms").replaceChildren(...noms.filter(n => !n.is_king).map((n, i) => {
     const box = el("details"), head = el("summary", "name", n.title);
     const desc = el("textarea");
     desc.value = n.description || "";
@@ -265,6 +278,22 @@ async function showVoting(noms) {
     run(() => q(db.rpc("set_voting", { is_open: closed })));
   const results = await q(db.rpc("get_results"));
   const count = new Map(results.map(r => [r.nominee_id, r.total]));
+  // победы: в каждой номинации берём максимум голосов; при ничьей победа засчитывается каждому
+  const wins = new Map();
+  noms.filter(n => !n.is_king).forEach(n => {
+    const best = Math.max(0, ...n.nominees.map(x => count.get(x.id) || 0));
+    if (!best) return;
+    const leaders = n.nominees.filter(x => count.get(x.id) === best);
+    leaders.forEach(x => {
+      const w = wins.get(x.person_id) || { name: x.people.name, titles: [] };
+      w.titles.push(n.title + (leaders.length > 1 ? " (ничья)" : ""));
+      wins.set(x.person_id, w);
+    });
+  });
+  $("wins").replaceChildren(el("h3", "", "Победы в номинациях"),
+    ...[...wins.values()].sort((a, b) => b.titles.length - a.titles.length)
+      .map(w => el("p", "", `${w.name}: ${w.titles.length} (${w.titles.join(", ")})`)));
+  if (!wins.size) $("wins").append(el("p", "", "Пока никто не лидирует"));
   $("stats").replaceChildren(...noms.map(n => {
     const total = n.nominees.reduce((sum, x) => sum + (count.get(x.id) || 0), 0);
     const box = el("div", "stat");
@@ -329,6 +358,21 @@ async function showKing() {
   $("kingPreview").hidden = !image_url;
   if (image_url) $("kingPreview").src = image_url;
 }
+
+$("finalists").onsubmit = e => {
+  e.preventDefault();
+  const ids = [Number($("first").value), Number($("second").value)];
+  run(async () => {
+    if (ids[0] === ids[1]) throw new Error("выбери двух разных людей");
+    const final = (await getNominations()).find(n => n.is_king);
+    if (!final) throw new Error("сначала выполни king.sql");
+    const removed = final.nominees.filter(x => !ids.includes(x.person_id));
+    if (removed.length && !confirm("Заменить финалиста? Голоса за прежнего удалятся.")) return;
+    if (removed.length) await q(db.from("nominees").delete().in("id", removed.map(x => x.id)));
+    const added = ids.filter(id => !final.nominees.some(x => x.person_id === id));
+    if (added.length) await q(db.from("nominees").insert(added.map(person_id => ({ nomination_id: final.id, person_id }))));
+  });
+};
 
 async function init() {
   if (!db) throw new Error("заполни config.js");

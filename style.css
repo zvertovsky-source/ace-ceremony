@@ -162,3 +162,7 @@ html{scrollbar-gutter:stable}
 .tuz::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) no-repeat 100% 0/250% 100%;-webkit-mask:url(tuzline.webp) 0 0/100% 100%;mask:url(tuzline.webp) 0 0/100% 100%}
 .tuz:hover::after{animation:shine .7s ease-out}
 @media (hover:none){.tuz::after{animation:shinetouch 4s ease-out infinite}}
+select{display:block;width:100%;margin-bottom:12px;padding:12px;border-radius:10px;border:1px solid #ff7a0055;background:#140c06;color:var(--text);font:inherit}
+#finalists.grid{grid-template-columns:repeat(2,minmax(0,280px));margin-top:24px}
+#kingSend{width:min(80vw,340px);margin:36px auto 14px}
+#kingSend::after{-webkit-mask:url(btn-send.webp) 0 0/100% 100%;mask:url(btn-send.webp) 0 0/100% 100%}

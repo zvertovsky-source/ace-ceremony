@@ -12,7 +12,7 @@
 <link rel="preload" as="image" href="ace5-c.webp">
 <link rel="preload" as="image" href="ace5-e.webp">
 <link rel="preload" as="image" href="btn-vote2.webp">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <nav><a href="#about">О премии</a><a href="#rules">Правила</a><a href="#members">Участники</a></nav>
@@ -20,20 +20,23 @@
   <header class="hero">
     <div class="scene">
     <h1 class="logo" aria-label="ACE"><span><img src="ace5-a.webp" alt=""></span><span><img src="ace5-c.webp" alt=""></span><span><img src="ace5-e.webp" alt=""></span></h1>
-    <a class="imgbtn vote" href="#nominations"><img src="btn-vote2.webp" alt="Голосовать"></a>
+    <a class="imgbtn vote" href="#final"><img src="btn-vote2.webp" alt="Голосовать"></a>
     <i class="spark" style="--x:1.8%;--y:23.2%;--mx:3.3%;--my:62.3%;--d:0.0s"></i><i class="spark" style="--x:73.7%;--y:45.2%;--mx:90.0%;--my:48.8%;--d:0.9s"></i><i class="spark" style="--x:15.3%;--y:59.7%;--mx:28.0%;--my:80.2%;--d:1.8s"></i><i class="spark" style="--x:95.8%;--y:18.3%;--mx:92.9%;--my:59.9%;--d:2.7s"></i><i class="spark" style="--x:25.0%;--y:40.4%;--mx:6.9%;--my:46.6%;--d:3.6s"></i><i class="spark" style="--x:89.2%;--y:73.5%;--mx:80.2%;--my:86.9%;--d:4.5s"></i><i class="spark" style="--x:32.7%;--y:73.5%;--mx:20.1%;--my:61.7%;--d:5.4s"></i><i class="spark" style="--x:29.3%;--y:46.8%;--mx:14.3%;--my:49.5%;--d:6.3s"></i><i class="spark" style="--x:68.2%;--y:74.4%;--mx:80.6%;--my:62.1%;--d:7.2s"></i>
     </div>
   </header>
+  <section class="center" id="final">
+    <h2>ACE KING</h2>
+    <div id="king"></div>
+    <div class="grid" id="finalists"></div>
+    <button class="imgbtn" id="kingSend" hidden><img src="btn-send.webp" alt="Отправить голос"></button>
+    <p id="kingMsg" role="status"></p>
+  </section>
   <section id="nominations">
     <h2>Номинации</h2>
     <p class="center" id="status">Загрузка…</p>
     <div class="grid" id="grid"></div>
   </section>
-  <section class="center">
-    <h2>ACE KING</h2>
-    <div id="king"></div>
     <div class="tuz"><img src="tuzline.webp" alt="TUZLINE"></div>
-  </section>
 </div>
 <main id="info" hidden>
   <a class="imgbtn back" href="#"><img src="btn-back.webp" alt="Назад"></a>
@@ -51,7 +54,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="common.js?v=22"></script>
+<script src="common.js?v=24"></script>
 <script>
 let list = [], chosen = null, finished = false;
 const votes = {}, texts = {};
@@ -90,6 +93,7 @@ function route() {
   if (tab) return showInfo();
   if (!n) {
     if (location.hash === "#nominations") $("nominations").scrollIntoView();
+    if (location.hash === "#final") $("final").scrollIntoView();
     return;
   }
   chosen = votes[n.id] || null;
@@ -202,7 +206,7 @@ function tilt(img) {
 }
 
 function drawGrid() {
-  $("grid").replaceChildren(...list.map(n => {
+  $("grid").replaceChildren(...list.filter(n => !n.is_king).map(n => {
     const a = el("a", "card");
     a.href = "#n" + n.id;
     const frame = el("span", "frame");
@@ -210,6 +214,40 @@ function drawGrid() {
     a.append(frame, el("h3", "", n.title));
     return a;
   }));
+}
+
+// финальное голосование за ACE KING прямо на главной
+function drawFinal() {
+  const n = list.find(x => x.is_king), send = $("kingSend");
+  if (!n || !n.nominees.length) return;
+  const voted = !!votes[n.id];
+  let pick = votes[n.id] || null;
+  const cards = n.nominees.map(x => {
+    const card = personCard(x.people);
+    if (pick === x.id) card.classList.add("on");
+    card.onclick = () => {
+      if (voted || finished) return;
+      pick = x.id;
+      cards.forEach(c => c.classList.toggle("on", c === card));
+      send.disabled = false;
+    };
+    return card;
+  });
+  $("finalists").replaceChildren(...cards);
+  send.hidden = voted || finished;
+  send.disabled = true;
+  $("kingMsg").textContent = finished ? "Голосование завершено" : voted ? "Твой голос принят" : "";
+  send.onclick = async () => {
+    send.disabled = true;
+    const { error } = await db.from("votes").insert({ nomination_id: n.id, nominee_id: pick });
+    if (error) {
+      $("kingMsg").textContent = "Не получилось: " + error.message;
+      send.disabled = false;
+      return;
+    }
+    votes[n.id] = pick;
+    drawFinal();
+  };
 }
 
 async function init() {
@@ -234,6 +272,7 @@ async function init() {
   finished = await q(db.rpc("is_closed")).catch(() => false);
   $("status").textContent = "";
   drawGrid();
+  drawFinal();
   if (king.image_url) {
     const img = picture(king.image_url);
     const holder = el("div", "holder");
